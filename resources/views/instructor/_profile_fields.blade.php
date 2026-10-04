@@ -74,31 +74,15 @@
                     @endforeach
                 </select></div>
         </div>
-        <div class="row g-2 g-md-3 mb-2 mb-md-3">
-            <div class="col-12 col-md-6"><label class="form-label mb-1">{{ __('app.profile.degree_title') }}</label>
-                <input name="degree_title" value="{{ old('degree_title', $instructor->degree_title) }}" class="form-control" required></div>
-            <div class="col-6 col-md-3"><label class="form-label mb-1">{{ __('app.profile.degree_country') }}</label>
-                <select name="degree_country" class="form-select" required>
-                    @foreach (__('app.countries') as $code => $name)
-                        <option value="{{ $code }}" @selected(old('degree_country', $instructor->degree_country ?: 'KW') === $code)>{{ $name }}</option>
-                    @endforeach
-                </select></div>
-            <div class="col-6 col-md-3"><label class="form-label mb-1">{{ __('app.profile.degree_obtained_on') }}</label>
-                <input type="date" name="degree_obtained_on" value="{{ old('degree_obtained_on', optional($instructor->degree_obtained_on)->format('Y-m-d')) }}" class="form-control" required></div>
-        </div>
         <div class="row g-2 g-md-3">
-            <div class="col-6 col-md-3"><label class="form-label mb-1">{{ __('app.profile.highest_degree') }}</label>
-                <select name="highest_degree" id="highest_degree" class="form-select" required>
-                    @foreach (\App\Models\Instructor::DEGREES as $degree)
-                        <option value="{{ $degree }}" @selected(old('highest_degree', $instructor->highest_degree) === $degree)>{{ __('app.profile.degrees.'.$degree) }}</option>
-                    @endforeach
-                </select></div>
             <div class="col-6 col-md-3" id="experience-wrap"><label class="form-label mb-1">{{ __('app.profile.experience_years') }}</label>
                 <input type="number" name="experience_years" min="0" max="60" value="{{ old('experience_years', $instructor->experience_years) }}" class="form-control" dir="ltr" inputmode="numeric">
                 <div class="form-text">{{ __('app.profile.experience_hint') }}</div></div>
         </div>
     </div>
 </div>
+
+@include('instructor._degree_fields', ['instructor' => $instructor])
 
 <div class="card mb-3">
     <div class="card-header">{{ __('app.profile.bank') }}</div>
@@ -155,12 +139,8 @@
         var code = iban.value.replace(/\s+/g, '').substring(4, 8).toUpperCase();
         if (codes.includes(code)) { bank.value = code; toggle(bank); }
     });
-
-    // Experience years only matter for bachelor holders.
-    var degree = document.getElementById('highest_degree'), experience = document.getElementById('experience-wrap');
-    function toggleExperience() { experience.classList.toggle('d-none', degree.value !== 'bachelor'); }
-    degree.addEventListener('change', toggleExperience);
-    toggleExperience();
+    // Experience years only matter for bachelor-only holders; toggled by the degree card's script
+    // (pushed from instructor._degree_fields, included after this card) based on the master/phd checkboxes.
 })();
 </script>
 @endpush

@@ -37,10 +37,10 @@ class ProfileTest extends TestCase
             'employer_other' => '',
             'employer_sector' => '',
             'job_title' => 'مهندس كهربائي',
-            'highest_degree' => 'master',
-            'degree_title' => 'ماجستير هندسة كهربائية',
-            'degree_country' => 'KW',
-            'degree_obtained_on' => '2018-06-01',
+            'degrees' => [
+                'bachelor' => ['title' => 'بكالوريوس هندسة كهربائية', 'country' => 'KW', 'obtained_on' => '2012-06-01'],
+                'master' => ['held' => '1', 'title' => 'ماجستير هندسة كهربائية', 'country' => 'KW', 'obtained_on' => '2018-06-01'],
+            ],
             'bank_choice' => 'NBOK',
             'bank_other' => '',
             'bank_branch' => 'الرميثية',
@@ -80,11 +80,14 @@ class ProfileTest extends TestCase
     public function test_experience_years_required_for_bachelor(): void
     {
         $user = User::factory()->instructor()->create();
+        $bachelorOnly = ['degrees' => [
+            'bachelor' => ['title' => 'بكالوريوس هندسة كهربائية', 'country' => 'KW', 'obtained_on' => '2012-06-01'],
+        ]];
 
-        $this->actingAs($user)->put(route('instructor.profile.update'), self::payload(['highest_degree' => 'bachelor']))
+        $this->actingAs($user)->put(route('instructor.profile.update'), self::payload($bachelorOnly))
             ->assertSessionHasErrors('experience_years');
 
-        $this->actingAs($user)->put(route('instructor.profile.update'), self::payload(['highest_degree' => 'bachelor', 'experience_years' => 12]))
+        $this->actingAs($user)->put(route('instructor.profile.update'), self::payload($bachelorOnly + ['experience_years' => 12]))
             ->assertSessionHasNoErrors();
     }
 
@@ -306,21 +309,29 @@ class ProfileTest extends TestCase
     {
         $r = $this->actingAs($this->user)->get(route('instructor.profile.edit'))->assertOk();
         $html = $r->getContent();
+        // Four country selects: nationality, plus one per degree level (bachelor, master, phd).
         foreach (['SY', 'IQ', 'XB', 'ZZ'] as $code) {
-            $this->assertSame(2, substr_count($html, '<option value="'.$code.'"'), $code);
+            $this->assertSame(4, substr_count($html, '<option value="'.$code.'"'), $code);
         }
 
-        $this->actingAs($this->user)->put(route('instructor.profile.update'), self::payload(['nationality' => 'XB', 'degree_country' => 'SY']))
-            ->assertSessionHasNoErrors();
+        $this->actingAs($this->user)->put(route('instructor.profile.update'), self::payload([
+            'nationality' => 'XB',
+            'degrees' => [
+                'bachelor' => ['title' => 'بكالوريوس هندسة كهربائية', 'country' => 'SY', 'obtained_on' => '2012-06-01'],
+                'master' => ['held' => '1', 'title' => 'ماجستير هندسة كهربائية', 'country' => 'KW', 'obtained_on' => '2018-06-01'],
+            ],
+        ]))->assertSessionHasNoErrors();
         $this->assertSame(__('app.countries.XB'), $this->user->instructor->fresh()->nationalityLabel());
     }
 
     public function test_degree_country_must_be_in_the_list(): void
     {
-        $this->actingAs($this->user)->put(route('instructor.profile.update'), self::payload(['degree_country' => 'ZQ']))
-            ->assertSessionHasErrors('degree_country');
+        $this->actingAs($this->user)->put(route('instructor.profile.update'), self::payload(['degrees' => [
+            'bachelor' => ['title' => 'بكالوريوس هندسة كهربائية', 'country' => 'ZQ', 'obtained_on' => '2012-06-01'],
+            'master' => ['held' => '1', 'title' => 'ماجستير هندسة كهربائية', 'country' => 'KW', 'obtained_on' => '2018-06-01'],
+        ]]))->assertSessionHasErrors('degrees.bachelor.country');
 
-        $this->actingAs($this->user)->put(route('instructor.profile.update'), self::payload(['degree_country' => 'KW']))
+        $this->actingAs($this->user)->put(route('instructor.profile.update'), self::payload())
             ->assertSessionHasNoErrors();
     }
 

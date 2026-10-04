@@ -17,8 +17,8 @@ class Instructor extends Model
 
     protected $fillable = [
         'full_name', 'civil_id', 'civil_id_expires_on', 'nationality', 'mobile', 'work_phone', 'home_phone',
-        'employer', 'employer_sector', 'job_title', 'highest_degree', 'degree_title', 'degree_country',
-        'degree_obtained_on', 'experience_years', 'bank_name', 'bank_branch', 'iban', 'basic_salary', 'total_salary',
+        'employer', 'employer_sector', 'job_title', 'highest_degree',
+        'experience_years', 'bank_name', 'bank_branch', 'iban', 'basic_salary', 'total_salary',
     ];
 
     protected $hidden = ['civil_id', 'civil_id_hash', 'iban', 'basic_salary', 'total_salary'];
@@ -27,7 +27,7 @@ class Instructor extends Model
     {
         return [
             'civil_id' => 'encrypted', 'iban' => 'encrypted', 'basic_salary' => 'encrypted', 'total_salary' => 'encrypted',
-            'civil_id_expires_on' => 'date', 'degree_obtained_on' => 'date',
+            'civil_id_expires_on' => 'date',
         ];
     }
 
@@ -66,9 +66,47 @@ class Instructor extends Model
         return mask_middle($this->iban);
     }
 
-    public function isForeignDegree(): bool
+    /** @return HasMany<InstructorDegree> ordered bachelor, master, phd (the LEVELS happen to also sort that way alphabetically). */
+    public function degrees(): HasMany
     {
-        return strtoupper($this->degree_country) !== 'KW';
+        return $this->hasMany(InstructorDegree::class)->orderBy('level');
+    }
+
+    public function degree(string $level): ?InstructorDegree
+    {
+        return $this->degrees->firstWhere('level', $level);
+    }
+
+    public function holds(string $level): bool
+    {
+        return $this->degree($level) !== null;
+    }
+
+    public function highestDegreeRow(): ?InstructorDegree
+    {
+        foreach (array_reverse(InstructorDegree::LEVELS) as $level) {
+            if ($row = $this->degree($level)) {
+                return $row;
+            }
+        }
+
+        return null;
+    }
+
+    /** Sets highest_degree to the highest level currently held and saves it. */
+    public function syncHighestDegree(): void
+    {
+        $this->unsetRelation('degrees');
+        $this->highest_degree = $this->highestDegreeRow()?->level;
+        $this->save();
+    }
+
+    /** No argument: the highest degree held (old meaning, kept so ChecklistItem::appliesTo('foreign_degree') still works). */
+    public function isForeignDegree(?string $level = null): bool
+    {
+        $row = $level === null ? $this->highestDegreeRow() : $this->degree($level);
+
+        return $row !== null && $row->isForeign();
     }
 
     public function isPrivateSector(): bool

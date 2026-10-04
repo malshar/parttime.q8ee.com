@@ -27,12 +27,20 @@ class ProfileController extends Controller
         $this->authorize('review', $application);
         $instructor = $application->instructor;
         $data = $request->profileAttributes();
-        if ($data['highest_degree'] !== 'bachelor') {
+        $rows = $request->degreeRows();
+        $bachelorOnly = ! array_key_exists('master', $rows) && ! array_key_exists('phd', $rows);
+        if (! $bachelorOnly) {
             $data['experience_years'] = null;
         }
 
-        $changed = ProfileDiff::changedFields($instructor, $data);
+        $changed = ProfileDiff::changedFields($instructor, $data, $rows);
         $instructor->fill($data)->save();
+
+        $instructor->degrees()->whereNotIn('level', array_keys($rows))->delete();
+        foreach ($rows as $level => $row) {
+            $instructor->degrees()->updateOrCreate(['level' => $level], $row);
+        }
+        $instructor->syncHighestDegree();
 
         AuditLog::record($request->user()->id, 'admin_edit_profile', $instructor, null, $changed === [] ? null : implode(',', $changed));
 

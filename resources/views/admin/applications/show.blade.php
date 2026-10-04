@@ -61,12 +61,11 @@
             <div class="col-md-4 mb-2"><strong>{{ __('app.profile.job_title') }}:</strong> {{ $instructor->job_title }}</div>
         </div>
         <div class="row">
-            <div class="col-md-4 mb-2"><strong>{{ __('app.profile.highest_degree') }}:</strong> {{ __('app.profile.degrees.'.$instructor->highest_degree) }}</div>
-            <div class="col-md-4 mb-2"><strong>{{ __('app.profile.degree_title') }}:</strong> {{ $instructor->degree_title }}</div>
-            <div class="col-md-4 mb-2"><strong>{{ __('app.profile.degree_country') }}:</strong> {{ __('app.countries.'.$instructor->degree_country) }}</div>
+            @foreach ($instructor->degrees as $d)
+                <div class="col-md-4 mb-2"><strong>{{ __('app.profile.degrees.'.$d->level) }}:</strong> {{ $d->title }} — {{ __('app.countries.'.$d->country) }} — {{ format_date($d->obtained_on) }}</div>
+            @endforeach
         </div>
         <div class="row">
-            <div class="col-md-4 mb-2"><strong>{{ __('app.profile.degree_obtained_on') }}:</strong> {{ format_date($instructor->degree_obtained_on) }}</div>
             <div class="col-md-4 mb-2"><strong>{{ __('app.profile.experience_years') }}:</strong> {{ $instructor->experience_years }}</div>
         </div>
         <div class="row">

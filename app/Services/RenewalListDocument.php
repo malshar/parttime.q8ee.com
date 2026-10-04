@@ -51,8 +51,9 @@ class RenewalListDocument
             $table->addCell(Converter::cmToTwip(4))->addText($instructor->full_name, [], $rtl);
             $table->addCell(Converter::cmToTwip(3))->addText($instructor->civil_id, [], $rtl);
             $table->addCell(Converter::cmToTwip(3))->addText($instructor->employer, [], $rtl);
+            $degree = $instructor->highestDegreeRow();
             $table->addCell(Converter::cmToTwip(3))->addText(
-                __('app.profile.degrees.'.$instructor->highest_degree, [], 'ar').' — '.$instructor->degree_title, [], $rtl
+                $degree ? __('app.profile.degrees.'.$degree->level, [], 'ar').' — '.$degree->title : '—', [], $rtl
             );
             $table->addCell(Converter::cmToTwip(3))->addText($this->previousYearTerms($instructor, $previous), [], $rtl);
         }

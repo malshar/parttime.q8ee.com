@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Models\Instructor;
+use App\Models\InstructorDegree;
 use App\Rules\Iban;
 use App\Rules\KuwaitCivilId;
 use App\Support\KuwaitLists;
@@ -30,11 +31,19 @@ class ProfileRequest extends FormRequest
             'employer_other' => ['nullable', 'string', 'max:150', Rule::requiredIf(fn () => in_array($this->employer_choice, ['private', 'other'], true))],
             'employer_sector' => ['nullable', Rule::in(Instructor::SECTORS), Rule::requiredIf(fn () => $this->employer_choice === 'other')],
             'job_title' => ['required', 'string', 'max:120'],
-            'highest_degree' => ['required', Rule::in(Instructor::DEGREES)],
-            'degree_title' => ['required', 'string', 'max:150'],
-            'degree_country' => ['required', 'string', Rule::in(array_keys(__('app.countries')))],
-            'degree_obtained_on' => ['required', 'date', 'before_or_equal:today'],
-            'experience_years' => ['nullable', 'integer', 'min:0', 'max:60', Rule::requiredIf(fn () => $this->highest_degree === 'bachelor')],
+            'degrees' => ['required', 'array'],
+            'degrees.bachelor.title' => ['required', 'string', 'max:150'],
+            'degrees.bachelor.country' => ['required', Rule::in(array_keys(__('app.countries')))],
+            'degrees.bachelor.obtained_on' => ['required', 'date', 'before_or_equal:today'],
+            'degrees.master.held' => ['nullable', 'boolean'],
+            'degrees.master.title' => ['nullable', 'string', 'max:150', Rule::requiredIf(fn () => $this->boolean('degrees.master.held'))],
+            'degrees.master.country' => ['nullable', Rule::in(array_keys(__('app.countries'))), Rule::requiredIf(fn () => $this->boolean('degrees.master.held'))],
+            'degrees.master.obtained_on' => ['nullable', 'date', 'before_or_equal:today', Rule::requiredIf(fn () => $this->boolean('degrees.master.held'))],
+            'degrees.phd.held' => ['nullable', 'boolean'],
+            'degrees.phd.title' => ['nullable', 'string', 'max:150', Rule::requiredIf(fn () => $this->boolean('degrees.phd.held'))],
+            'degrees.phd.country' => ['nullable', Rule::in(array_keys(__('app.countries'))), Rule::requiredIf(fn () => $this->boolean('degrees.phd.held'))],
+            'degrees.phd.obtained_on' => ['nullable', 'date', 'before_or_equal:today', Rule::requiredIf(fn () => $this->boolean('degrees.phd.held'))],
+            'experience_years' => ['nullable', 'integer', 'min:0', 'max:60', Rule::requiredIf(fn () => ! $this->boolean('degrees.master.held') && ! $this->boolean('degrees.phd.held'))],
             'bank_choice' => ['required', 'string', 'max:120', Rule::in([...array_keys(KuwaitLists::BANKS), 'other'])],
             'bank_other' => ['nullable', 'string', 'max:120', Rule::requiredIf(fn () => $this->bank_choice === 'other')],
             'bank_branch' => ['nullable', 'string', 'max:120'],
@@ -46,10 +55,17 @@ class ProfileRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
+        $degrees = (array) $this->input('degrees', []);
+        foreach (InstructorDegree::LEVELS as $level) {
+            if (isset($degrees[$level]['country'])) {
+                $degrees[$level]['country'] = strtoupper((string) $degrees[$level]['country']);
+            }
+        }
+
         $this->merge([
             'civil_id' => preg_replace('/\s+/', '', (string) $this->civil_id),
             'iban' => Iban::normalize($this->iban),
-            'degree_country' => strtoupper((string) $this->degree_country),
+            'degrees' => $degrees,
         ]);
     }
 
@@ -60,13 +76,44 @@ class ProfileRequest extends FormRequest
             'full_name' => 'full_name', 'civil_id' => 'civil_id', 'civil_id_expires_on' => 'civil_id_expires_on',
             'nationality' => 'nationality', 'mobile' => 'mobile', 'work_phone' => 'work_phone', 'home_phone' => 'home_phone',
             'employer_choice' => 'employer', 'employer_other' => 'employer_name', 'employer_sector' => 'employer_sector',
-            'job_title' => 'job_title', 'highest_degree' => 'highest_degree', 'degree_title' => 'degree_title',
-            'degree_country' => 'degree_country', 'degree_obtained_on' => 'degree_obtained_on', 'experience_years' => 'experience_years',
+            'job_title' => 'job_title', 'experience_years' => 'experience_years',
             'bank_choice' => 'bank_name', 'bank_other' => 'bank_other_name', 'bank_branch' => 'bank_branch', 'iban' => 'iban',
             'basic_salary' => 'basic_salary', 'total_salary' => 'total_salary',
         ];
 
-        return array_map(fn ($key) => __('app.profile.'.$key), $labels);
+        $attributes = array_map(fn ($key) => __('app.profile.'.$key), $labels);
+
+        foreach (InstructorDegree::LEVELS as $level) {
+            $levelLabel = __('app.profile.degrees.'.$level);
+            $attributes['degrees.'.$level.'.title'] = __('app.profile.degree_title_of', ['level' => $levelLabel]);
+            $attributes['degrees.'.$level.'.country'] = __('app.profile.degree_country_of', ['level' => $levelLabel]);
+            $attributes['degrees.'.$level.'.obtained_on'] = __('app.profile.degree_obtained_on_of', ['level' => $levelLabel]);
+        }
+
+        return $attributes;
+    }
+
+    /** The submitted rows, keyed by level, for the bachelor row and any checked master/phd row. */
+    public function degreeRows(): array
+    {
+        $v = $this->validated();
+        $rows = ['bachelor' => [
+            'title' => $v['degrees']['bachelor']['title'],
+            'country' => $v['degrees']['bachelor']['country'],
+            'obtained_on' => $v['degrees']['bachelor']['obtained_on'],
+        ]];
+
+        foreach (['master', 'phd'] as $level) {
+            if ($this->boolean('degrees.'.$level.'.held')) {
+                $rows[$level] = [
+                    'title' => $v['degrees'][$level]['title'],
+                    'country' => $v['degrees'][$level]['country'],
+                    'obtained_on' => $v['degrees'][$level]['obtained_on'],
+                ];
+            }
+        }
+
+        return $rows;
     }
 
     public function withValidator(Validator $v): void
@@ -123,10 +170,14 @@ class ProfileRequest extends FormRequest
         if ($bank === null) {
             throw ValidationException::withMessages(['bank_choice' => __('app.profile.bank_choice_invalid')]);
         }
-        unset($v['employer_choice'], $v['employer_other'], $v['bank_choice'], $v['bank_other']);
+        unset($v['employer_choice'], $v['employer_other'], $v['bank_choice'], $v['bank_other'], $v['degrees']);
         if ($v['nationality'] === self::KEEP) {
             $v['nationality'] = $this->editedInstructor()->nationality;
         }
+
+        $levels = array_keys($this->degreeRows());
+        usort($levels, fn ($a, $b) => array_search($a, InstructorDegree::LEVELS) <=> array_search($b, InstructorDegree::LEVELS));
+        $v['highest_degree'] = end($levels);
 
         // Union with the computed values first: array union keeps the left side's value on key collisions,
         // and $v may still carry a submitted (possibly empty) employer_sector from the request.

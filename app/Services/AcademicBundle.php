@@ -122,10 +122,11 @@ class AcademicBundle
             $instructor->full_name,
             $instructor->civil_id.' — '.__('app.profile.civil_id_expires_on', [], 'ar').' '.$instructor->civil_id_expires_on->format('Y-m-d'),
             $instructor->nationalityLabel(),
-            __('app.profile.degrees.'.$instructor->highest_degree, [], 'ar').' — '.$instructor->degree_title,
-            __('app.countries.'.$instructor->degree_country, [], 'ar'),
-            $instructor->degree_obtained_on->format('Y-m-d'),
         ];
+        foreach ($instructor->degrees as $degree) {
+            $lines[] = __('app.profile.degrees.'.$degree->level, [], 'ar').' — '.$degree->title.' — '
+                .__('app.countries.'.$degree->country, [], 'ar').' — '.$degree->obtained_on->format('Y-m-d');
+        }
         foreach ($lines as $line) {
             $section->addText($line, [], $rtl);
         }

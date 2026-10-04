@@ -102,6 +102,8 @@ return [
         'job_title' => 'المسمى الوظيفي', 'highest_degree' => 'أعلى مؤهل',
         'degrees' => ['bachelor' => 'بكالوريوس', 'master' => 'ماجستير', 'phd' => 'دكتوراه'],
         'degree_title' => 'المؤهل العلمي', 'degree_country' => 'بلد إصدار المؤهل', 'degree_obtained_on' => 'تاريخ الحصول على المؤهل',
+        'degrees_title' => 'المؤهلات العلمية', 'holds_degree' => 'أحمل هذا المؤهل',
+        'degree_title_of' => 'المؤهل (:level)', 'degree_country_of' => 'بلد إصدار :level', 'degree_obtained_on_of' => 'تاريخ الحصول على :level',
         'experience_years' => 'سنوات الخبرة', 'experience_hint' => 'مطلوب لحملة البكالوريوس (لا تقل عن 10 سنوات).',
         'bank_name' => 'اسم البنك', 'bank_branch' => 'الفرع', 'iban' => 'رقم الآيبان IBAN',
         'bank_other' => 'بنك آخر', 'bank_other_name' => 'اسم البنك',

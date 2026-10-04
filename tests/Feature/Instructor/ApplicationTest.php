@@ -103,12 +103,12 @@ class ApplicationTest extends TestCase
     {
         $term = Term::factory()->open()->create();
         $app = Application::factory()->for($term)->for($this->user->instructor)->create();
-        $this->user->instructor->update(['degree_country' => 'GB']);
+        $this->user->instructor->degree('master')->update(['country' => 'GB']);
 
         $checklist = app(ApplicationWorkflow::class)->checklist($app->fresh());
         $this->assertSame('missing', $checklist['equivalency']['state']);
 
-        $this->user->instructor->update(['degree_country' => 'KW']);
+        $this->user->instructor->degree('master')->update(['country' => 'KW']);
         $this->assertArrayNotHasKey('equivalency', app(ApplicationWorkflow::class)->checklist($app->fresh()));
     }
 

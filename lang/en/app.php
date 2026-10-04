@@ -96,6 +96,8 @@ return [
         'job_title' => 'Job title', 'highest_degree' => 'Highest degree',
         'degrees' => ['bachelor' => "Bachelor's", 'master' => "Master's", 'phd' => 'PhD'],
         'degree_title' => 'Degree title', 'degree_country' => 'Degree issuing country', 'degree_obtained_on' => 'Degree obtained on',
+        'degrees_title' => 'Academic qualifications', 'holds_degree' => 'I hold this degree',
+        'degree_title_of' => 'Degree (:level)', 'degree_country_of' => ':level issuing country', 'degree_obtained_on_of' => ':level obtained on',
         'experience_years' => 'Years of experience', 'experience_hint' => "Required for bachelor's holders (at least 10 years).",
         'bank_name' => 'Bank name', 'bank_branch' => 'Branch', 'iban' => 'IBAN',
         'bank_other' => 'Other bank', 'bank_other_name' => 'Bank name',

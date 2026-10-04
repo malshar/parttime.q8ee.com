@@ -31,15 +31,24 @@ class ProfileController extends Controller
             return back()->withErrors(['profile' => __('app.profile.locked')]);
         }
         $data = $request->profileAttributes();
-        if ($data['highest_degree'] !== 'bachelor') {
+        $rows = $request->degreeRows();
+        $bachelorOnly = ! array_key_exists('master', $rows) && ! array_key_exists('phd', $rows);
+        if (! $bachelorOnly) {
             $data['experience_years'] = null;
         }
 
-        $changed = ProfileDiff::changedFields($user->instructor()->first() ?? new Instructor, $data);
+        $changed = ProfileDiff::changedFields($user->instructor()->first() ?? new Instructor, $data, $rows);
         $instructor = $user->instructor()->updateOrCreate(['user_id' => $user->id], $data);
         // Keep the request's user object consistent with what was just saved (it may have cached a
         // null "instructor" above, before this profile existed).
         $user->setRelation('instructor', $instructor);
+
+        $instructor->degrees()->whereNotIn('level', array_keys($rows))->delete();
+        foreach ($rows as $level => $row) {
+            $instructor->degrees()->updateOrCreate(['level' => $level], $row);
+        }
+        $instructor->syncHighestDegree();
+
         if ($changed !== []) {
             // Field names only, never values (spec §4.2 rule 4b reads these).
             AuditLog::record($user->id, 'edit_profile', $instructor, null, implode(',', $changed));

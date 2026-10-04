@@ -23,6 +23,7 @@ class ChecklistDocument
         Settings::setOutputEscapingEnabled(true);
 
         $i = $application->instructor;
+        $degree = $i->highestDegreeRow();
         $checklist = $this->workflow->checklist($application);
 
         $word = new PhpWord;
@@ -45,7 +46,7 @@ class ChecklistDocument
         $rows = [
             ['الاسم الثلاثي للمستعان به (المنتدب)', $i->full_name],
             ['الرقم المدني', $i->civil_id, 'تاريخ انتهاء البطاقة المدنية', $i->civil_id_expires_on->format('Y/m/d')],
-            ['المؤهل العلمي', $i->degree_title, 'تاريخ الحصول على المؤهل', $i->degree_obtained_on->format('Y/m/d')],
+            ['المؤهل العلمي', $degree?->title ?? '—', 'تاريخ الحصول على المؤهل', $degree ? $degree->obtained_on->format('Y/m/d') : '—'],
             ['جهة العمل', $i->employer, 'المسمى الوظيفي', $i->job_title],
             ['الكلية المنتدب إليها', __('app.college_name', [], 'ar'), 'القسم العلمي', __('app.dept_name', [], 'ar')],
             ['الفصل الدراسي', __('app.terms.types.'.$application->term->type, [], 'ar'), 'العام الدراسي', $application->term->academic_year],

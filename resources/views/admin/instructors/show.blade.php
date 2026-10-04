@@ -7,6 +7,12 @@
     <a href="{{ route('admin.instructors.bundle', $instructor) }}" class="btn btn-eet btn-sm">{{ __('app.bundle.download') }}</a>
 </div>
 
+<div class="mb-3">
+    @foreach ($instructor->degrees as $d)
+        <span class="badge bg-light text-dark border me-1">{{ __('app.profile.degrees.'.$d->level) }}: {{ $d->title }} — {{ __('app.countries.'.$d->country) }} — {{ format_date($d->obtained_on) }}</span>
+    @endforeach
+</div>
+
 <h2 class="h6">{{ __('app.review.approvals') }}</h2>
 @if ($approvals->isEmpty())
     <p class="text-muted">{{ __('app.renewals.no_recorded') }}</p>
