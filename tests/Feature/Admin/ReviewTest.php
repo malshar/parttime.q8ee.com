@@ -4,6 +4,7 @@ namespace Tests\Feature\Admin;
 
 use App\Mail\DocumentsRejected;
 use App\Models\Application;
+use App\Models\ChecklistItem;
 use App\Models\Document;
 use App\Models\Instructor;
 use App\Models\Term;
@@ -74,6 +75,15 @@ class ReviewTest extends TestCase
         $this->actingAs($this->admin)->post(route('admin.applications.reveal', $this->application))->assertRedirect();
         $this->actingAs($this->admin)->get(route('admin.applications.show', $this->application))->assertSee($civil);
         $this->assertDatabaseHas('audit_log', ['user_id' => $this->admin->id, 'action' => 'reveal_sensitive', 'subject_id' => $this->application->id]);
+    }
+
+    public function test_show_does_not_list_the_timetable_as_not_applicable_before_assignment(): void
+    {
+        // Fix 2: the timetable (condition `assigned`) is pending until sections are assigned, not
+        // "not applicable" — it must not appear in that list before the application has assignments.
+        $r = $this->actingAs($this->admin)->get(route('admin.applications.show', $this->application))->assertOk();
+        $r->assertSee(__('app.applications.not_applicable_items'));
+        $r->assertDontSee(ChecklistItem::where('code', 'timetable')->value('label_ar'));
     }
 
     public function test_rejecting_a_document_marks_incomplete_without_mailing(): void

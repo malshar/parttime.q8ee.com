@@ -207,7 +207,7 @@ the admin and signed on paper; there is no instructor confirmation step.
   failure, a continuation's stage-2 table hides satisfied on-file rows, and
   `committeeDecision()` checks `isFinal()` before `committee_not_needed`.
   `php artisan test` green (383 passed, 1 skipped). Deploy pending.
-- 2026-10-05 — milestone 7a (checklist & degrees) on branch
+- 2026-10-04 — milestone 7a (checklist & degrees) on branch
   `milestone-7a-checklist-degrees`, Tasks 1-5: each instructor's degrees are
   rows in a new `instructor_degrees` table (one per level held — bachelor
   required, master/phd optional), migrated from the old single-degree
@@ -233,5 +233,6 @@ the admin and signed on paper; there is no instructor confirmation step.
   (already-generated) attestations backfilled by
   `App\Support\BackfillStudentTotals` so they do not print 0 until
   regenerated. `php artisan test` green (403 passed, 1 skipped). Deploy
-  pending (five migrations, two of them data migrations, plus a
-  `ChecklistItemSeeder` re-run of 21 items; no server steps).
+  pending (five migrations, three of them data migrations, plus a
+  `ChecklistItemSeeder` re-run of 21 items; no server steps). Take a
+  mysqldump before deploying: the re-point is irreversible.

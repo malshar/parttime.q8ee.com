@@ -40,11 +40,33 @@ class ChecklistResolverTest extends TestCase
             $this->codes($plan->required)
         );
         $this->assertSame(['assignment_letter', 'attestation'], $this->codes($plan->department));
+        // Fix 2: `timetable` (condition `assigned`) is pending until sections are assigned, not "not
+        // applicable" — it is simply absent here. Fix 3: `degree_phd`/`transcript_phd`/`equivalency_phd`
+        // (phd not held) are per-level noise, hidden entirely rather than listed as "not applicable";
+        // `equivalency_bachelor`/`equivalency_master` stay listed because bachelor/master are held
+        // (just locally, not foreign).
         $this->assertSame(
-            ['degree_phd', 'transcript_phd', 'equivalency_bachelor', 'equivalency_master', 'equivalency_phd', 'social_insurance', 'experience', 'timetable'],
+            ['equivalency_bachelor', 'equivalency_master', 'social_insurance', 'experience'],
             $this->codes($plan->notApplicable)
         );
         $this->assertSame([], $this->codes($plan->optional));
+    }
+
+    public function test_not_applicable_hides_unheld_levels_and_keeps_local_equivalency(): void
+    {
+        $bachelorOnly = Instructor::factory()->bachelor()->for(User::factory()->instructor())->create();
+        $plan = app(ChecklistResolver::class)->for($bachelorOnly);
+        foreach (['degree_master', 'transcript_master', 'equivalency_master', 'degree_phd', 'transcript_phd', 'equivalency_phd'] as $code) {
+            $this->assertNotContains($code, $this->codes($plan->notApplicable), $code);
+        }
+
+        $localMaster = Instructor::factory()->for(User::factory()->instructor())->create(); // bachelor + master, both KW (local)
+        $plan = app(ChecklistResolver::class)->for($localMaster);
+        $this->assertContains('equivalency_master', $this->codes($plan->notApplicable));
+        $this->assertContains('equivalency_bachelor', $this->codes($plan->notApplicable));
+        foreach (['degree_phd', 'transcript_phd', 'equivalency_phd'] as $code) {
+            $this->assertNotContains($code, $this->codes($plan->notApplicable), $code);
+        }
     }
 
     public function test_foreign_degree_adds_equivalency(): void

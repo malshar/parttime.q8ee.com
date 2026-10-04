@@ -1,6 +1,6 @@
 # CLAUDE.md — parttime.q8ee.com (المنتدبون / Part-timers & Interns Management)
 
-> **Status (2026-10-05): live at https://parttime.q8ee.com — milestones 1–4,
+> **Status (2026-10-04): live at https://parttime.q8ee.com — milestones 1–4,
 > 5a and the (خ-3) spacing hotfix merged on `main` and deployed.** Laravel 12 app
 > (`php artisan test` green, 403 tests passed, 1 skipped, on branch
 > `milestone-7a-checklist-degrees` after Task 5). Milestone 1 (intake) shipped first;
@@ -245,9 +245,10 @@ Check List's fixed lines, the college undertaking form downloadable at
 `/forms/undertaking`, and the (خ-3) student total stored per course and
 editable by the admin.
 
-Next step: deploy milestone 7a — five migrations, two of them data
-migrations (legacy degree fields copied into `instructor_degrees`;
-`degree`/`equivalency` uploads re-pointed to the highest level's items;
-existing attestations' student totals backfilled) — plus a
-`ChecklistItemSeeder` re-run (21 items). Then milestone 7b: several terms
+Next step: deploy milestone 7a — five migrations, three of which move data
+(legacy degree fields copied into `instructor_degrees`; `degree`/
+`equivalency` uploads re-pointed to the highest level's items; existing
+attestations' student totals backfilled) — plus a `ChecklistItemSeeder`
+re-run (21 items). Take a mysqldump before deploying: the re-point is
+irreversible. Then milestone 7b: several terms
 open at once, signed attestations, and export with documents.

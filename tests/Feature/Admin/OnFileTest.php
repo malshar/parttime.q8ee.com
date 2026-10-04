@@ -170,6 +170,16 @@ class OnFileTest extends TestCase
         $this->assertSame('on_file', $c['degree_master']['state']);
     }
 
+    public function test_instructor_degree_master_title_edit_after_acceptance_drops_degree_master(): void
+    {
+        $this->accepted($this->previous, 'degree_master');
+        $this->assertSame('on_file', $this->workflow()->checklist($this->application)['degree_master']['state']);
+
+        AuditLog::record($this->instructor->user_id, 'edit_profile', $this->instructor, null, 'degree_master_title');
+
+        $this->assertSame('missing', $this->workflow()->checklist($this->application->fresh())['degree_master']['state']);
+    }
+
     public function test_unrelated_or_other_instructor_edit_keeps_copy_on_file(): void
     {
         $this->accepted($this->previous, 'iban');

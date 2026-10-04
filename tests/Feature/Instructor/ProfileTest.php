@@ -30,7 +30,7 @@ class ProfileTest extends TestCase
         return array_merge([
             'full_name' => 'محمد أحمد علي الفهد',
             'civil_id' => CivilIdRuleTest::withCheckDigit('29001011234'),
-            'civil_id_expires_on' => '2028-01-01',
+            'civil_id_expires_on' => now()->addYears(2)->toDateString(),
             'nationality' => 'KW',
             'mobile' => '99001122',
             'employer_choice' => 'وزارة الكهرباء والماء والطاقة المتجددة',

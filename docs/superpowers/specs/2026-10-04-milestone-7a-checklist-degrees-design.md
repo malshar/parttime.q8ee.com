@@ -162,7 +162,9 @@ that `official_line` in the application's checklist:
 - department line (2, 3) → `☐`;
 - all applicable items satisfied → `☑`, else `☐`.
 
-Items without a line (CV, transcripts) are not printed, as before.
+Items without a line (CV, transcripts) are not printed, as before. Lines
+whose items depend on assignment (line 1) print ☐ until sections are
+assigned.
 
 ## 6. Undertaking form download
 

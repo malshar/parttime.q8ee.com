@@ -58,6 +58,11 @@ class ChecklistDocument
         $section->addTextBreak();
         $section->addText('❖ قائمة المستندات المطلوبة :', $bold + ['underline' => 'single'], $rtl);
 
+        // Fix 2: a line whose only mapped items carry condition `assigned` (currently only line 1,
+        // the timetable) is pending until sections are assigned, not "not applicable" — printed ☐,
+        // same as the department lines, instead of "—"/"لا ينطبق".
+        $itemsByLine = ChecklistItem::query()->where('condition', '!=', 'never')->get()->groupBy('official_line');
+
         // Spec §5: the 12 official lines are fixed text, independent of how many per-degree items
         // map to a line (several levels can share line 5/6). Lines 2/3 are department-issued and
         // always print ☐; every other line looks at the applicant's applicable checklist rows for
@@ -68,7 +73,9 @@ class ChecklistDocument
             } else {
                 $rows = array_filter($checklist, fn ($row) => $row['item']->official_line === $line);
                 if ($rows === []) {
-                    $mark = '—';
+                    $lineItems = $itemsByLine->get($line, collect());
+                    $pending = $lineItems->isNotEmpty() && $lineItems->every(fn ($i) => $i->condition === 'assigned');
+                    $mark = $pending ? '☐' : '—';
                 } else {
                     $satisfied = true;
                     foreach ($rows as $row) {

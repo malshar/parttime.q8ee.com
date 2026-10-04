@@ -133,18 +133,19 @@ practice, or raise the Cloudflare plan if larger uploads become routine.
 Milestone 6: two migrations, no server steps; the renewal batch needs the
 target year's first term to exist.
 
-Milestone 7a: five migrations including two data migrations (legacy degree
-fields copied into `instructor_degrees`; `degree`/`equivalency` uploads
-re-pointed to the highest level's items; existing attestations' student
-totals backfilled); seeder re-run (21 items); no server steps. Instructors
-migrated from a master's or doctorate have no bachelor row until they next
-edit their profile, which then requires it.
+Milestone 7a: five migrations, three of which move data (legacy degree
+fields copied into `instructor_degrees`; degree/equivalency uploads
+re-pointed to the highest level; existing attestations' student totals
+backfilled); seeder re-run (21 items); no server steps. Take a mysqldump
+before deploying — the re-point is irreversible. Instructors migrated from
+a master's or doctorate have no bachelor row until they next edit their
+profile, which then requires it.
 
 ## 5. Migrate + seed
 
 ```bash
 php artisan migrate --force
-php artisan db:seed --class=ChecklistItemSeeder --force   # the 12 official checklist items
+php artisan db:seed --class=ChecklistItemSeeder --force   # the 21 official checklist items
 ```
 
 ## 6. Create the admin account

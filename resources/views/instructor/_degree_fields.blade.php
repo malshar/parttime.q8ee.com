@@ -22,7 +22,7 @@
 
         @foreach (['master', 'phd'] as $level)
             @php($row = $instructor->degree($level))
-            @php($held = old('degrees.'.$level.'.held', $row ? '1' : null))
+            @php($held = session()->hasOldInput() ? old('degrees.'.$level.'.held') : ($row ? '1' : null))
             <div class="row g-2 g-md-3 mb-2">
                 <div class="col-12">
                     <div class="form-check">

@@ -63,6 +63,23 @@ class AdminProfileEditTest extends TestCase
         $this->assertFalse(in_array('civil_id', explode(',', $row->details), true));
     }
 
+    public function test_admin_edit_changing_a_degree_row_persists_and_audits_the_flat_key(): void
+    {
+        $payload = ProfileTest::payload(['civil_id' => $this->application->instructor->civil_id, 'degrees' => [
+            'bachelor' => ['title' => 'بكالوريوس هندسة كهربائية', 'country' => 'KW', 'obtained_on' => '2012-06-01'],
+            'master' => ['held' => '1', 'title' => 'ماجستير جديد', 'country' => 'KW', 'obtained_on' => '2018-06-01'],
+        ]]);
+
+        $this->actingAs($this->admin)->put(route('admin.applications.profile.update', $this->application), $payload)
+            ->assertSessionHasNoErrors();
+
+        $i = $this->application->instructor->fresh();
+        $this->assertSame('ماجستير جديد', $i->degree('master')->title);
+        $row = AuditLog::where('action', 'admin_edit_profile')->where('subject_id', $i->id)->latest('id')->first();
+        $this->assertNotNull($row);
+        $this->assertContains('degree_master_title', explode(',', $row->details));
+    }
+
     public function test_works_even_when_profile_is_locked_for_the_instructor(): void
     {
         $this->assertTrue($this->application->instructor->hasLockedApplication());

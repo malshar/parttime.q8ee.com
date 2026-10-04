@@ -133,8 +133,11 @@ final class AttestationService
             if (! $matched) {
                 throw new DomainException(__('app.attestations.stale_form'));
             }
-            if ($studentTotal !== null && (int) $attestation->student_total !== $studentTotal) {
-                $attestation->update(['student_total' => $studentTotal]);
+            // Fix 6: an empty/null posted total is not "leave it alone" but "reset to the generated
+            // value" — otherwise clearing the field could never be used to undo a previous edit.
+            $targetTotal = $studentTotal ?? (int) $attestation->generated_student_total;
+            if ((int) $attestation->student_total !== $targetTotal) {
+                $attestation->update(['student_total' => $targetTotal]);
                 $changed[] = 'student_total';
             }
             $changed = array_values(array_unique($changed));

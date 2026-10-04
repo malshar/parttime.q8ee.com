@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use Illuminate\Support\Facades\DB;
+use RuntimeException;
 
 /**
  * Spec §3.3 / Task 2 brief: re-points documents, checklist_exemptions and checklist_renewals
@@ -50,8 +51,12 @@ class RepointDegreeDocuments
                     ->whereIn("{$table}.checklist_item_id", $old->values())
                     ->select("{$table}.id", "{$table}.checklist_item_id", 'instructors.highest_degree')->get();
                 foreach ($rows as $r) {
-                    $kind = $r->checklist_item_id === $old['degree'] ? 'degree' : 'equivalency';
-                    DB::table($table)->where('id', $r->id)->update(['checklist_item_id' => $new["{$kind}_{$r->highest_degree}"]]);
+                    $kind = (int) $r->checklist_item_id === (int) $old['degree'] ? 'degree' : 'equivalency';
+                    $code = "{$kind}_{$r->highest_degree}";
+                    if (! isset($new[$code])) {
+                        throw new RuntimeException("RepointDegreeDocuments: no checklist item [{$code}] to re-point {$table} row [{$r->id}] to (instructor highest_degree [{$r->highest_degree}]).");
+                    }
+                    DB::table($table)->where('id', $r->id)->update(['checklist_item_id' => $new[$code]]);
                 }
             }
 

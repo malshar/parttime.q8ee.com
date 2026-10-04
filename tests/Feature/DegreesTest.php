@@ -123,6 +123,23 @@ class DegreesTest extends TestCase
         });
     }
 
+    public function test_master_checkbox_is_not_re_checked_after_a_validation_error(): void
+    {
+        $i = Instructor::factory()->withDegrees(['bachelor', 'master'])->for($this->user)->create();
+        $this->assertTrue($i->holds('master'));
+
+        $payload = ProfileTest::payload();
+        unset($payload['degrees']['master']); // the box is unticked: the browser posts nothing for it
+        $payload['mobile'] = 'not-a-number'; // forces a validation error so the page is re-rendered with old input
+
+        $this->actingAs($this->user)->from(route('instructor.profile.edit'))
+            ->put(route('instructor.profile.update'), $payload)
+            ->assertSessionHasErrors('mobile');
+
+        $html = $this->actingAs($this->user)->get(route('instructor.profile.edit'))->assertOk()->getContent();
+        $this->assertDoesNotMatchRegularExpression('/name="degrees\[master\]\[held\]"[^>]*\schecked\b/', $html);
+    }
+
     public function test_pages_list_every_degree(): void
     {
         $i = Instructor::factory()->withDegrees(['bachelor', 'master', 'phd'])->for($this->user)->create();

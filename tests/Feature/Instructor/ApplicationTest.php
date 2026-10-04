@@ -87,6 +87,9 @@ class ApplicationTest extends TestCase
         $r->assertSee('كشف التكليف للمنتدب');
         $r->assertSee(__('app.applications.not_applicable_items'));
         $r->assertSee('معادلة شهادة الماجستير');
+        // Fix 2: the timetable (condition `assigned`) is pending until sections are assigned, not
+        // "not applicable" — it must not appear in that list before the application has assignments.
+        $r->assertDontSee(ChecklistItem::where('code', 'timetable')->value('label_ar'));
     }
 
     public function test_other_instructor_cannot_view_application(): void

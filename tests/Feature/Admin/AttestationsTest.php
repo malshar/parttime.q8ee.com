@@ -382,6 +382,30 @@ class AttestationsTest extends TestCase
         $this->assertSame(30, $a->totals()['student_count']);
         $this->assertSame(35, $a->generated_student_total);
         $this->assertDatabaseHas('audit_log', ['action' => 'update_attestation', 'subject_id' => $a->id, 'details' => 'student_total']);
+
+        // Fix 6: posting an empty student_total resets it to the generated value, rather than leaving
+        // the earlier edit (30) in place.
+        $this->actingAs($this->admin)->put(route('admin.attestations.update', $a), ['student_total' => '', 'weeks' => $payload])
+            ->assertRedirect(route('admin.attestations.show', $a));
+
+        $a->refresh();
+        $this->assertSame(35, $a->totals()['student_count']);
+        $this->assertSame(35, $a->student_total);
+        $this->assertSame(35, $a->generated_student_total);
+    }
+
+    /** Fix 7b (test coverage): regenerate recomputes the generated total and drops a prior edit. */
+    public function test_regenerate_resets_an_edited_student_total_to_the_generated_value(): void
+    {
+        $a = $this->generated();
+        $generated = (int) $a->generated_student_total;
+        $a->update(['student_total' => $generated + 50]);
+
+        $this->actingAs($this->admin)->post(route('admin.attestations.regenerate', $a))
+            ->assertRedirect(route('admin.attestations.show', $a));
+
+        $this->assertSame($generated, $a->fresh()->student_total);
+        $this->assertSame($generated, $a->fresh()->generated_student_total);
     }
 
     /** The totals row's own markup (table-secondary fw-bold), to count digits inside it only. */

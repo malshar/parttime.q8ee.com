@@ -54,7 +54,7 @@ class ChecklistDocumentTest extends TestCase
         $this->assertStringContainsString('☑ صورة البطاقة المدنية سارية المفعول', $text);
         $this->assertStringContainsString('☐ صورة من المؤهل العلمي', $text);
         $this->assertStringContainsString('— صورة من معادلة المؤهل العلمي', $text);
-        $this->assertStringContainsString('— الجدول الدراسي', $text); // timetable: not applicable, no assignment
+        $this->assertStringContainsString('☐ الجدول الدراسي', $text); // timetable: pending until sections are assigned (fix 2), not "لا ينطبق"
         $this->assertStringContainsString('د. مشعل الشريده', $text);
     }
 

@@ -201,6 +201,22 @@ class ChecklistRound2Test extends TestCase
         $this->assertSame($degreeMasterId, $doc->fresh()->checklist_item_id);
     }
 
+    public function test_document_migration_throws_a_clear_error_for_an_instructor_with_no_matching_level_item(): void
+    {
+        $old = ChecklistItem::create(['code' => 'degree', 'label_ar' => 'degree', 'sort_order' => 90, 'provided_by' => 'applicant', 'condition' => 'always', 'stage' => 1]);
+
+        $instructor = Instructor::factory()->for(User::factory()->instructor())->create();
+        // Simulate corrupt/legacy data: a highest_degree value with no corresponding degree_<level> item.
+        $instructor->update(['highest_degree' => 'associate']);
+        $application = Application::factory()->for($instructor)->create();
+        Document::factory()->for($application)->create(['checklist_item_id' => $old->id]);
+
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessageMatches('/degree_associate/');
+
+        RepointDegreeDocuments::run();
+    }
+
     public function test_printed_check_list_prints_twelve_lines_with_marks(): void
     {
         $admin = User::factory()->admin()->create();
@@ -225,7 +241,7 @@ class ChecklistRound2Test extends TestCase
         $this->assertStringContainsString('☐ صورة البطاقة المدنية سارية المفعول', $text);   // line 4
         $this->assertStringContainsString('— موافقة جهة العمل', $text);                     // line 11, retired
         $this->assertStringContainsString('لا ينطبق', $text);
-        $this->assertStringContainsString('— الجدول الدراسي', $text);                       // line 1, not assigned
+        $this->assertStringContainsString('☐ الجدول الدراسي', $text);                       // line 1, pending assignment (fix 2), not "لا ينطبق"
         $this->assertStringContainsString('☐ كشف التكليف للمنتدب', $text);                  // line 2, department
         $this->assertStringContainsString('☐ كشف المزاولة للمنتدب', $text);                 // line 3, department
         $this->assertStringNotContainsString('السيرة الذاتية', $text);
