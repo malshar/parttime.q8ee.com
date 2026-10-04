@@ -2,7 +2,7 @@
 
 > **Status (2026-10-04): live at https://parttime.q8ee.com — milestones 1–4,
 > 5a and the (خ-3) spacing hotfix merged on `main` and deployed.** Laravel 12 app
-> (`php artisan test` green, 403 tests passed, 1 skipped, on branch
+> (`php artisan test` green, 410 tests passed, 1 skipped, on branch
 > `milestone-7a-checklist-degrees` after Task 5). Milestone 1 (intake) shipped first;
 > milestone 2 adds: the `complete` application status with a three-group
 > attention list, a committee decision step (replacing direct approve/reject)
