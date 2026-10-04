@@ -9,8 +9,10 @@ use Illuminate\Support\Facades\DB;
  * rows that still reference the old generic `degree`/`equivalency` checklist items to the
  * per-level item (`degree_<highest>` / `equivalency_<highest>`) matching each instructor's
  * highest degree — the only level the old single-row profile described. The old items are then
- * deleted. Runs in one transaction, never deletes a document or its file, and is a no-op once the
- * old items are already gone (idempotent).
+ * deleted. Runs in one transaction, never deletes a document or its file, is a no-op once the
+ * old items are already gone (idempotent), and never overwrites a per-level item that already
+ * exists (e.g. because the seeder already ran) — it only inserts the minimal rows that are
+ * missing.
  */
 class RepointDegreeDocuments
 {
@@ -23,11 +25,17 @@ class RepointDegreeDocuments
             }
 
             // Ensure the per-level items exist (the seeder may not have run yet on a fresh
-            // deploy): create minimal rows. The seeder that follows fixes their labels/sort order.
+            // deploy): insert minimal rows only when missing — never overwrite an item the
+            // seeder has already correctly populated. The seeder that follows fixes these
+            // minimal rows' labels/sort order/condition.
             foreach (['bachelor', 'master', 'phd'] as $level) {
                 foreach (['degree', 'equivalency'] as $kind) {
-                    DB::table('checklist_items')->updateOrInsert(['code' => "{$kind}_{$level}"], [
-                        'label_ar' => "{$kind}_{$level}", 'sort_order' => 99, 'provided_by' => 'applicant',
+                    $code = "{$kind}_{$level}";
+                    if (DB::table('checklist_items')->where('code', $code)->exists()) {
+                        continue;
+                    }
+                    DB::table('checklist_items')->insert([
+                        'code' => $code, 'label_ar' => $code, 'sort_order' => 99, 'provided_by' => 'applicant',
                         'condition' => 'never', 'stage' => 1, 'created_at' => now(), 'updated_at' => now(),
                     ]);
                 }

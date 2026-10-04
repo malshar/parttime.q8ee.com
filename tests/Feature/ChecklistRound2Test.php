@@ -180,6 +180,11 @@ class ChecklistRound2Test extends TestCase
         $degreeMasterId = ChecklistItem::where('code', 'degree_master')->value('id');
         $equivalencyMasterId = ChecklistItem::where('code', 'equivalency_master')->value('id');
 
+        // The already-seeded degree_master row must not be clobbered by the "ensure minimal rows" step.
+        $degreeMaster = ChecklistItem::find($degreeMasterId);
+        $this->assertSame('holds_master', $degreeMaster->condition);
+        $this->assertSame('صورة شهادة الماجستير', $degreeMaster->label_ar);
+
         $this->assertSame($degreeMasterId, $doc->fresh()->checklist_item_id);
         $this->assertSame($equivalencyMasterId, $equivDoc->fresh()->checklist_item_id);
         $this->assertSame($degreeMasterId, $exemption->fresh()->checklist_item_id);

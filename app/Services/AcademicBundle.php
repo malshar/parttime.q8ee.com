@@ -139,8 +139,11 @@ class AcademicBundle
             'equivalency_bachelor', 'equivalency_master', 'equivalency_phd',
         ])->pluck('label_ar', 'code');
 
-        // One line per transcript level (spec: loop the three codes).
+        // One line per transcript level the instructor actually holds; unheld levels print nothing.
         foreach (InstructorDegree::LEVELS as $level) {
+            if (! $instructor->holds($level)) {
+                continue;
+            }
             $code = 'transcript_'.$level;
             $section->addText($labels[$code].' : '.$this->transcriptLine($code, $documents, $exemptions), [], $rtl);
         }

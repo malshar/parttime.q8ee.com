@@ -157,7 +157,6 @@ return [
         'on_file_from' => 'On file from :term', 'newer_copy' => 'Upload a newer copy (optional)',
         'optional' => 'Optional',
         'stage2_hint' => 'These documents are requested after committee approval and do not affect submitting the application.',
-        'employer_letter_hint' => "The college requires the employer's approval in an official letter after approval; upload a copy of the approval here.",
     ],
     'exemptions' => [
         'request' => 'Request exemption', 'reason' => 'Exemption reason', 'requested' => 'Your exemption request has been sent; the department will decide.',

@@ -113,6 +113,11 @@ class RenewalsTest extends TestCase
         $this->assertDatabaseMissing('applications', ['instructor_id' => $this->b->id, 'term_id' => $this->nextFirst->id]);
 
         Mail::assertSent(RenewalApproved::class, fn ($m) => $m->hasTo($this->a->user->email));
+        Mail::assertSent(RenewalApproved::class, function ($m) {
+            $html = $m->render();
+
+            return ! str_contains($html, 'موافقة جهة العمل') && str_contains($html, 'شهادة راتب حديثة');
+        });
         Mail::assertSent(RenewalRefused::class, fn ($m) => $m->hasTo($this->b->user->email));
         $this->assertDatabaseHas('audit_log', ['action' => 'renewal_approved', 'subject_id' => $this->a->id, 'details' => '2027-2028']);
         $this->assertDatabaseHas('audit_log', ['action' => 'renewal_refused', 'subject_id' => $this->b->id, 'details' => '2027-2028']);

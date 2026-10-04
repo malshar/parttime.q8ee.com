@@ -21,11 +21,14 @@ class ChecklistItem extends Model
 
     /**
      * Official Check List lines (spec §3.2/§5), 1..12: the fixed label/note printed by
-     * ChecklistDocument regardless of how many per-degree items map to a line. These are the
-     * official form's own texts (docs/forms/checklist.md), kept identical to what the printer
-     * produced before this task for lines 4-12 (several of which differ slightly from the item's
-     * own note_ar, e.g. the official line 6/8 notes drop the trailing "فقط" that the seeded item
-     * note carries).
+     * ChecklistDocument regardless of how many per-degree items map to a line. Labels match the
+     * official form (docs/forms/checklist.md). Notes are kept identical to what the printer
+     * produced before this task for lines 4-12, which for lines 6 and 8 is the *seeded* item's
+     * note_ar, not the official form's own note text: the official form's notes for those two
+     * lines include a trailing "فقط" ("للمؤهلات الصادرة من خارج دولة الكويت فقط" and "لحملة شهادة
+     * البكالوريوس فقط، لا تقل عن 10 سنوات") that the seeded wording below intentionally omits, to
+     * keep the printed Check List unchanged for an application that was already printed before
+     * this task.
      */
     public const OFFICIAL_LINES = [
         1 => ['label' => 'الجدول الدراسي', 'note' => null],

@@ -75,6 +75,8 @@ class AcademicBundleTest extends TestCase
         $this->assertStringContainsString($this->instructor->civil_id, $text);
         $this->assertStringContainsString(__('app.bundle.exempted', [], 'ar'), $text);
         $this->assertStringContainsString('2026-2027', $text);
+        $this->assertStringContainsString('كشف درجات الماجستير', $text);
+        $this->assertStringNotContainsString('كشف درجات الدكتوراه', $text);
         $this->assertStringNotContainsString('1200', $text);
         $this->assertStringNotContainsString($this->instructor->iban, $text);
     }

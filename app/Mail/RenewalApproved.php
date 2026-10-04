@@ -25,7 +25,7 @@ class RenewalApproved extends Mailable
             'name' => $this->instructor->full_name,
             'year' => $this->approval->academic_year,
             'url' => route('instructor.applications.show', $this->application),
-            'items' => ChecklistItem::where('renews_each_term', true)->orderBy('sort_order')->pluck('label_ar')->all(),
+            'items' => ChecklistItem::where('renews_each_term', true)->where('condition', '!=', 'never')->orderBy('sort_order')->pluck('label_ar')->all(),
         ]);
     }
 }
