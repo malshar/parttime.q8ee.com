@@ -34,7 +34,7 @@ class ApplicationPolicy
     {
         return $this->owns($user, $application) && $application->isEditable() && ! $application->isContinuation()
             && $item->exemptable && $item->stage === ChecklistItem::STAGE_COMMITTEE
-            && app(ChecklistResolver::class)->for($application->instructor)->isRequired($item->code);
+            && app(ChecklistResolver::class)->for($application->instructor, $application)->isRequired($item->code);
     }
 
     private function owns(User $user, Application $application): bool

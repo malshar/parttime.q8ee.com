@@ -54,7 +54,7 @@ class ChecklistDocumentTest extends TestCase
         $this->assertStringContainsString('☑ صورة البطاقة المدنية سارية المفعول', $text);
         $this->assertStringContainsString('☐ صورة من المؤهل العلمي', $text);
         $this->assertStringContainsString('— صورة من معادلة المؤهل العلمي', $text);
-        $this->assertStringContainsString('☐ الجدول الدراسي', $text);
+        $this->assertStringContainsString('— الجدول الدراسي', $text); // timetable: not applicable, no assignment
         $this->assertStringContainsString('د. مشعل الشريده', $text);
     }
 
@@ -120,7 +120,9 @@ class ChecklistDocumentTest extends TestCase
         $instructor = Instructor::factory()->for(User::factory()->instructor())->create();
         $old = Term::factory()->create(['academic_year' => '2025-2026', 'type' => 'second', 'teaching_starts_on' => '2026-01-11', 'teaching_ends_on' => '2026-05-14', 'status' => Term::STATUS_CLOSED]);
         $previous = Application::factory()->for($old)->for($instructor)->create(['status' => Application::STATUS_APPROVED]);
-        Document::factory()->for($previous)->forItem('degree')->accepted()->create(['reviewed_at' => now()->subMonth()]);
+        foreach (['degree_bachelor', 'degree_master'] as $code) {
+            Document::factory()->for($previous)->forItem($code)->accepted()->create(['reviewed_at' => now()->subMonth()]);
+        }
         $app = Application::factory()->for(Term::factory()->open()->create(['academic_year' => '2026-2027', 'type' => 'first']))->for($instructor)->create();
 
         $text = $this->docxText(app(ChecklistDocument::class)->build($app, $admin));

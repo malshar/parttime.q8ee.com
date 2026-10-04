@@ -70,7 +70,7 @@ class DocumentTest extends TestCase
 
     public function test_cannot_upload_for_item_not_required(): void
     {
-        $this->upload('equivalency', UploadedFile::fake()->create('e.pdf', 10, 'application/pdf'))->assertForbidden();
+        $this->upload('equivalency_master', UploadedFile::fake()->create('e.pdf', 10, 'application/pdf'))->assertForbidden();
         $this->upload('schedule', UploadedFile::fake()->create('s.pdf', 10, 'application/pdf'))->assertForbidden();
     }
 

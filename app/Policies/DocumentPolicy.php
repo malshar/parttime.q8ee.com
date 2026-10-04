@@ -21,7 +21,7 @@ class DocumentPolicy
         if (! $this->owns($user, $application)) {
             return false;
         }
-        $plan = app(ChecklistResolver::class)->for($application->instructor);
+        $plan = app(ChecklistResolver::class)->for($application->instructor, $application);
         if (! $plan->isUploadable($item->code)) {
             return false;
         }

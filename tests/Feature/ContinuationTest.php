@@ -43,7 +43,7 @@ class ContinuationTest extends TestCase
         $this->first = Term::factory()->create(['academic_year' => '2026-2027', 'type' => 'first', 'teaching_starts_on' => '2026-09-13', 'teaching_ends_on' => '2026-12-24', 'status' => 'closed']);
         $this->second = Term::factory()->open()->create(['academic_year' => '2026-2027', 'type' => 'second', 'teaching_starts_on' => '2027-02-07', 'teaching_ends_on' => '2027-05-27']);
         $this->initial = Application::factory()->approved()->for($this->first)->for($this->instructor)->create();
-        foreach (['civil_id', 'degree', 'transcript_bachelor', 'transcript_master', 'salary_cert', 'iban', 'employer_approval', 'undertaking'] as $code) {
+        foreach (['civil_id', 'cv', 'degree_bachelor', 'degree_master', 'transcript_bachelor', 'transcript_master', 'salary_cert', 'iban', 'undertaking'] as $code) {
             Document::factory()->for($this->initial)->forItem($code)->accepted()->create();
         }
         $approval = CommitteeApproval::factory()->for($this->instructor)->create(['academic_year' => '2026-2027']);
@@ -71,12 +71,12 @@ class ContinuationTest extends TestCase
     {
         $app = $this->workflow->start($this->instructor, $this->second);
         $rows = $this->workflow->checklist($app);
-        $this->assertSame(ApplicationWorkflow::STATE_ON_FILE, $rows['degree']['state']);
+        $this->assertSame(ApplicationWorkflow::STATE_ON_FILE, $rows['degree_master']['state']);
         $this->assertSame(ApplicationWorkflow::STATE_ON_FILE, $rows['iban']['state']);
-        $this->assertSame(['salary_cert', 'employer_approval', 'undertaking'], array_keys(array_filter($rows, fn ($r) => $r['state'] === 'missing')));
-        $this->assertSame(['شهادة راتب حديثة', 'موافقة جهة العمل', 'نموذج إقرار وتعهد'], $this->workflow->requiredMissing($app));
+        $this->assertSame(['salary_cert', 'undertaking'], array_keys(array_filter($rows, fn ($r) => $r['state'] === 'missing')));
+        $this->assertSame(['شهادة راتب حديثة', 'نموذج إقرار وتعهد'], $this->workflow->requiredMissing($app));
         $this->assertFalse($this->workflow->allRequiredUploaded($app));
-        foreach (['salary_cert', 'employer_approval', 'undertaking'] as $code) {
+        foreach (['salary_cert', 'undertaking'] as $code) {
             Document::factory()->for($app)->forItem($code)->create();
         }
         $this->assertTrue($this->workflow->allRequiredUploaded($app->fresh()));
@@ -94,7 +94,7 @@ class ContinuationTest extends TestCase
     public function test_file_complete_approves_a_continuation_directly(): void
     {
         $app = $this->workflow->start($this->instructor, $this->second);
-        foreach (['salary_cert', 'employer_approval', 'undertaking'] as $code) {
+        foreach (['salary_cert', 'undertaking'] as $code) {
             Document::factory()->for($app)->forItem($code)->accepted()->create();
         }
         $app->update(['status' => Application::STATUS_UNDER_REVIEW]);
@@ -133,7 +133,7 @@ class ContinuationTest extends TestCase
         // which already has that item accepted as a document.
         $instructor = Instructor::factory()->for(User::factory()->instructor())->create(['basic_salary' => '900', 'total_salary' => '1200']);
         $initial = Application::factory()->approved()->for($this->first)->for($instructor)->create();
-        foreach (['civil_id', 'degree', 'transcript_master', 'salary_cert', 'iban', 'employer_approval', 'undertaking'] as $code) {
+        foreach (['civil_id', 'cv', 'degree_bachelor', 'degree_master', 'transcript_master', 'salary_cert', 'iban', 'undertaking'] as $code) {
             Document::factory()->for($initial)->forItem($code)->accepted()->create();
         }
         $exemption = ChecklistExemption::factory()->for($initial)->forItem('transcript_bachelor')->accepted()->create();
@@ -190,7 +190,7 @@ class ContinuationTest extends TestCase
     public function test_mark_complete_refuses_a_continuation_without_an_approval(): void
     {
         $app = $this->workflow->start($this->instructor, $this->second);
-        foreach (['salary_cert', 'employer_approval', 'undertaking'] as $code) {
+        foreach (['salary_cert', 'undertaking'] as $code) {
             Document::factory()->for($app)->forItem($code)->accepted()->create();
         }
         $app->update(['status' => Application::STATUS_UNDER_REVIEW, 'kind' => Application::KIND_CONTINUATION, 'approval_id' => null]);
@@ -227,14 +227,14 @@ class ContinuationTest extends TestCase
         $app = $this->workflow->start($this->instructor, $this->second);
         $r = $this->actingAs($this->user)->get(route('instructor.applications.show', $app))->assertOk();
         $r->assertSee(__('app.applications.continuation_title'))->assertSee(__('app.applications.academic_on_file'))->assertSee(__('app.applications.term_papers'));
-        $r->assertDontSee(route('instructor.documents.store', [$app, 'degree']));
+        $r->assertDontSee(route('instructor.documents.store', [$app, 'degree_master']));
         $r->assertSee(route('instructor.documents.store', [$app, 'salary_cert']));
         // iban is on_file (satisfied) and does not renew each term: no "newer copy" control on a continuation.
         $r->assertDontSee(route('instructor.documents.store', [$app, 'iban']));
         $r->assertDontSee(__('app.exemptions.request'));
         $r->assertSee(__('app.applications.still_required'));
 
-        foreach (['salary_cert', 'employer_approval', 'undertaking'] as $code) {
+        foreach (['salary_cert', 'undertaking'] as $code) {
             Document::factory()->for($app)->forItem($code)->create();
         }
         $this->actingAs($this->user)->get(route('instructor.applications.show', $app->fresh()))->assertOk()

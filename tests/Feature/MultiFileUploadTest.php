@@ -42,7 +42,7 @@ class MultiFileUploadTest extends TestCase
 
     private function upload(array $data)
     {
-        return $this->actingAs($this->user)->post(route('instructor.documents.store', [$this->application, 'degree']), $data);
+        return $this->actingAs($this->user)->post(route('instructor.documents.store', [$this->application, 'degree_master']), $data);
     }
 
     public function test_three_files_become_three_parts_of_one_version(): void
@@ -56,12 +56,12 @@ class MultiFileUploadTest extends TestCase
             Storage::disk('local')->assertExists($d->path);
         }
 
-        $head = $this->application->latestDocuments()->get('degree');
+        $head = $this->application->latestDocuments()->get('degree_master');
         $this->assertSame(1, $head->part);
         $this->assertCount(3, $head->parts);
 
         $this->upload(['files' => $this->files(1)])->assertRedirect();
-        $this->assertSame(2, $this->application->latestDocuments()->get('degree')->version);
+        $this->assertSame(2, $this->application->latestDocuments()->get('degree_master')->version);
     }
 
     public function test_legacy_single_file_field_still_works(): void
@@ -82,7 +82,7 @@ class MultiFileUploadTest extends TestCase
     {
         $this->upload(['files' => $this->files(2)]);
         $this->application->update(['status' => Application::STATUS_UNDER_REVIEW]);
-        $head = $this->application->latestDocuments()->get('degree');
+        $head = $this->application->latestDocuments()->get('degree_master');
         $this->actingAs($this->admin)->post(route('admin.documents.review', $head), ['status' => 'rejected', 'reason' => 'ناقص'])->assertRedirect()->assertSessionHasNoErrors();
         $this->assertSame(['rejected', 'rejected'], Document::orderBy('part')->pluck('status')->all());
         $this->assertSame(['ناقص', 'ناقص'], Document::orderBy('part')->pluck('rejection_reason')->all());
@@ -96,7 +96,7 @@ class MultiFileUploadTest extends TestCase
 
     public function test_store_cleans_up_files_when_a_part_fails_to_persist(): void
     {
-        $item = ChecklistItem::where('code', 'degree')->first();
+        $item = ChecklistItem::where('code', 'degree_master')->first();
 
         // Simulate the second part's row failing to persist (a constraint violation, a lost
         // connection, …) after its file has already been written to disk.

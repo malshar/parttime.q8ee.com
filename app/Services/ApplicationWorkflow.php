@@ -64,7 +64,7 @@ class ApplicationWorkflow
      */
     public function checklist(Application $application): array
     {
-        $plan = $this->resolver->for($application->instructor);
+        $plan = $this->resolver->for($application->instructor, $application);
         $docs = $application->latestDocuments();
         $renewals = $application->renewals()->get()->keyBy('checklist_item_id');
         $exemptions = $application->exemptions()->get()->keyBy('checklist_item_id');
@@ -234,7 +234,7 @@ class ApplicationWorkflow
 
     public function plan(Application $application): ChecklistPlan
     {
-        return $this->resolver->for($application->instructor);
+        return $this->resolver->for($application->instructor, $application);
     }
 
     /** Committee gate (spec 5b §5): every stage-1 item accepted, on file or exempted. */

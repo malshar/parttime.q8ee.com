@@ -12,7 +12,7 @@ class ChecklistRenewalFactory extends Factory
     {
         return [
             'application_id' => Application::factory()->submitted(),
-            'checklist_item_id' => fn () => ChecklistItem::where('code', 'degree')->value('id'),
+            'checklist_item_id' => fn () => ChecklistItem::where('code', 'degree_bachelor')->value('id'),
             'reason' => 'يرجى إرفاق نسخة أوضح', 'requested_at' => now(),
         ];
     }

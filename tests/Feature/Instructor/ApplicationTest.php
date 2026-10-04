@@ -86,7 +86,7 @@ class ApplicationTest extends TestCase
         $r->assertSee(__('app.applications.department_items'));
         $r->assertSee('كشف التكليف للمنتدب');
         $r->assertSee(__('app.applications.not_applicable_items'));
-        $r->assertSee('صورة من معادلة المؤهل العلمي');
+        $r->assertSee('معادلة شهادة الماجستير');
     }
 
     public function test_other_instructor_cannot_view_application(): void
@@ -106,10 +106,10 @@ class ApplicationTest extends TestCase
         $this->user->instructor->degree('master')->update(['country' => 'GB']);
 
         $checklist = app(ApplicationWorkflow::class)->checklist($app->fresh());
-        $this->assertSame('missing', $checklist['equivalency']['state']);
+        $this->assertSame('missing', $checklist['equivalency_master']['state']);
 
         $this->user->instructor->degree('master')->update(['country' => 'KW']);
-        $this->assertArrayNotHasKey('equivalency', app(ApplicationWorkflow::class)->checklist($app->fresh()));
+        $this->assertArrayNotHasKey('equivalency_master', app(ApplicationWorkflow::class)->checklist($app->fresh()));
     }
 
     public function test_closed_term_application_is_not_editable(): void
@@ -128,7 +128,7 @@ class ApplicationTest extends TestCase
         $instructor = Instructor::factory()->for($user)->create();
         $old = Term::factory()->create(['academic_year' => '2025-2026', 'type' => 'second', 'teaching_starts_on' => '2026-01-11', 'teaching_ends_on' => '2026-05-14', 'status' => Term::STATUS_CLOSED]);
         $previous = Application::factory()->for($old)->for($instructor)->create(['status' => Application::STATUS_APPROVED]);
-        Document::factory()->for($previous)->forItem('degree')->accepted()->create(['reviewed_at' => now()->subMonth()]);
+        Document::factory()->for($previous)->forItem('degree_master')->accepted()->create(['reviewed_at' => now()->subMonth()]);
         $application = Application::factory()->for(Term::factory()->open()->create(['academic_year' => '2026-2027']))->for($instructor)->create();
         $item = ChecklistItem::where('code', 'iban')->first();
         ChecklistRenewal::factory()->for($application)->create(['checklist_item_id' => $item->id, 'reason' => 'الآيبان تغير']);

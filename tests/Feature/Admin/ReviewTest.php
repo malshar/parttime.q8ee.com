@@ -34,7 +34,7 @@ class ReviewTest extends TestCase
         $this->instructorUser = User::factory()->instructor()->create();
         $instructor = Instructor::factory()->for($this->instructorUser)->create();
         $this->application = Application::factory()->submitted()->for(Term::factory()->open())->for($instructor)->create();
-        foreach (['civil_id', 'degree', 'transcript_bachelor', 'transcript_master', 'salary_cert', 'iban', 'employer_approval', 'undertaking'] as $code) {
+        foreach (['civil_id', 'cv', 'degree_bachelor', 'degree_master', 'transcript_bachelor', 'transcript_master', 'salary_cert', 'iban', 'undertaking'] as $code) {
             Document::factory()->for($this->application)->forItem($code)->create();
         }
     }
@@ -132,7 +132,7 @@ class ReviewTest extends TestCase
         // a stage-1 item to stay meaningful.
         $this->acceptAll();
         $this->application->update(['status' => Application::STATUS_APPROVED, 'decided_at' => now()]);
-        $doc = $this->application->latestDocuments()->get('degree');
+        $doc = $this->application->latestDocuments()->get('degree_master');
 
         $this->actingAs($this->admin)->post(route('admin.documents.review', $doc), ['status' => 'rejected', 'reason' => 'x'])
             ->assertSessionHasErrors('review');
@@ -252,7 +252,7 @@ class ReviewTest extends TestCase
     public function test_pdf_document_row_offers_popup_and_docx_row_does_not(): void
     {
         $pdf = $this->application->latestDocuments()->get('civil_id');
-        $docx = Document::factory()->for($this->application)->forItem('degree')->create([
+        $docx = Document::factory()->for($this->application)->forItem('degree_master')->create([
             'mime' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
             'version' => 2,
         ]);
@@ -268,16 +268,16 @@ class ReviewTest extends TestCase
         $instructor = $this->application->instructor;
         $old = Term::factory()->create(['academic_year' => '2025-2026', 'type' => 'second', 'teaching_starts_on' => '2026-01-11', 'teaching_ends_on' => '2026-05-14', 'status' => Term::STATUS_CLOSED]);
         $previous = Application::factory()->for($old)->for($instructor)->create(['status' => Application::STATUS_APPROVED]);
-        $src = Document::factory()->for($previous)->forItem('degree')->accepted()->create(['reviewed_at' => now()->subMonth()]);
-        $this->application->latestDocuments()->get('degree')->delete();
+        $src = Document::factory()->for($previous)->forItem('degree_master')->accepted()->create(['reviewed_at' => now()->subMonth()]);
+        $this->application->latestDocuments()->get('degree_master')->delete();
 
         $r = $this->actingAs($this->admin)->get(route('admin.applications.show', $this->application))->assertOk();
         $r->assertSee(__('app.documents.states.on_file'));
         $r->assertSee(route('admin.documents.view', $src));
-        $r->assertSee(route('admin.applications.renewals.store', [$this->application, 'degree']));
+        $r->assertSee(route('admin.applications.renewals.store', [$this->application, 'degree_master']));
 
         $this->application->update(['status' => Application::STATUS_APPROVED]);
         $this->actingAs($this->admin)->get(route('admin.applications.show', $this->application))
-            ->assertDontSee(route('admin.applications.renewals.store', [$this->application, 'degree']));
+            ->assertDontSee(route('admin.applications.renewals.store', [$this->application, 'degree_master']));
     }
 }

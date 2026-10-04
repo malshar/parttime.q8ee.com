@@ -31,13 +31,13 @@ class SubmitTest extends TestCase
         config(['mail.admin_notify' => 'admin@example.com']);
         $this->seed(ChecklistItemSeeder::class);
         $this->user = User::factory()->instructor()->create();
-        $instructor = Instructor::factory()->for($this->user)->create(); // local, government, master → 6 required
+        $instructor = Instructor::factory()->for($this->user)->create(); // local, government, master → 9 required
         $this->application = Application::factory()->for(Term::factory()->open())->for($instructor)->create();
     }
 
     private function uploadAll(array $except = []): void
     {
-        foreach (['civil_id', 'degree', 'transcript_bachelor', 'transcript_master', 'salary_cert', 'iban', 'employer_approval', 'undertaking'] as $code) {
+        foreach (['civil_id', 'cv', 'degree_bachelor', 'degree_master', 'transcript_bachelor', 'transcript_master', 'salary_cert', 'iban', 'undertaking'] as $code) {
             if (! in_array($code, $except, true)) {
                 Document::factory()->for($this->application)->forItem($code)->create();
             }

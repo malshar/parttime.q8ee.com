@@ -53,9 +53,9 @@ class OnFileTest extends TestCase
 
     public function test_accepted_earlier_document_is_on_file_with_its_source(): void
     {
-        $src = $this->accepted($this->previous, 'degree');
+        $src = $this->accepted($this->previous, 'degree_master');
 
-        $row = $this->workflow()->checklist($this->application)['degree'];
+        $row = $this->workflow()->checklist($this->application)['degree_master'];
 
         $this->assertSame('on_file', $row['state']);
         $this->assertTrue($row['source']->is($src));
@@ -91,9 +91,9 @@ class OnFileTest extends TestCase
     {
         $older = Term::factory()->create(['academic_year' => '2024-2025', 'type' => 'first', 'teaching_starts_on' => '2024-09-08', 'teaching_ends_on' => '2024-12-19', 'status' => Term::STATUS_CLOSED]);
         $oldest = Application::factory()->for($older)->for($this->instructor)->create(['status' => Application::STATUS_WITHDRAWN]);
-        $a = $this->accepted($oldest, 'degree', '2024-10-01 10:00:00');
-        $b = $this->accepted($this->previous, 'degree', '2026-02-01 10:00:00');
-        $this->assertTrue($this->workflow()->checklist($this->application)['degree']['source']->is($b));
+        $a = $this->accepted($oldest, 'degree_master', '2024-10-01 10:00:00');
+        $b = $this->accepted($this->previous, 'degree_master', '2026-02-01 10:00:00');
+        $this->assertTrue($this->workflow()->checklist($this->application)['degree_master']['source']->is($b));
 
         Document::factory()->for($this->previous)->forItem('iban')->rejected()->create(['reviewed_at' => '2026-02-02 10:00:00']);
         $this->accepted($oldest, 'iban', '2024-10-02 10:00:00');
@@ -106,8 +106,8 @@ class OnFileTest extends TestCase
     {
         $later = Term::factory()->create(['academic_year' => '2027-2028', 'type' => 'first', 'teaching_starts_on' => '2027-09-12', 'teaching_ends_on' => '2027-12-23', 'status' => Term::STATUS_CLOSED]);
         $future = Application::factory()->for($later)->for($this->instructor)->create(['status' => Application::STATUS_APPROVED]);
-        $this->accepted($future, 'degree');
-        $this->assertSame('missing', $this->workflow()->checklist($this->application)['degree']['state']);
+        $this->accepted($future, 'degree_master');
+        $this->assertSame('missing', $this->workflow()->checklist($this->application)['degree_master']['state']);
 
         $stranger = Application::factory()->for($this->old)->create(['status' => Application::STATUS_APPROVED]);
         $this->accepted($stranger, 'iban');
@@ -121,7 +121,7 @@ class OnFileTest extends TestCase
         $earlier = Term::factory()->create(['academic_year' => '2024-2025', 'type' => 'second', 'teaching_starts_on' => '2025-01-12', 'teaching_ends_on' => '2025-05-15', 'status' => Term::STATUS_CLOSED]);
         $draft = Application::factory()->for($earlier)->for($this->instructor)->create(['status' => Application::STATUS_DRAFT]);
         $this->previous->update(['status' => Application::STATUS_WITHDRAWN]);
-        Document::factory()->for($this->previous)->forItem('degree')->create();
+        Document::factory()->for($this->previous)->forItem('degree_master')->create();
 
         foreach ($this->workflow()->checklist($this->application) as $row) {
             $this->assertNotSame('on_file', $row['state']);
@@ -130,26 +130,26 @@ class OnFileTest extends TestCase
 
     public function test_document_in_this_application_and_renewal_row_take_precedence(): void
     {
-        $this->accepted($this->previous, 'degree');
+        $this->accepted($this->previous, 'degree_master');
         $this->accepted($this->previous, 'iban');
-        Document::factory()->for($this->application)->forItem('degree')->create();
+        Document::factory()->for($this->application)->forItem('degree_master')->create();
         $item = ChecklistItem::where('code', 'iban')->first();
         $renewal = ChecklistRenewal::factory()->for($this->application)->create(['checklist_item_id' => $item->id, 'reason' => 'الآيبان تغير']);
 
         $c = $this->workflow()->checklist($this->application);
 
-        $this->assertSame('pending', $c['degree']['state']);
-        $this->assertNull($c['degree']['source']);
+        $this->assertSame('pending', $c['degree_master']['state']);
+        $this->assertNull($c['degree_master']['source']);
         $this->assertSame('missing', $c['iban']['state']);
         $this->assertTrue($c['iban']['renewal']->is($renewal));
     }
 
     public function test_on_file_counts_as_uploaded_and_accepted(): void
     {
-        foreach (['civil_id', 'degree', 'iban'] as $code) {
+        foreach (['civil_id', 'degree_bachelor', 'degree_master', 'iban'] as $code) {
             $this->accepted($this->previous, $code);
         }
-        foreach (['transcript_bachelor', 'transcript_master', 'salary_cert', 'employer_approval', 'undertaking'] as $code) {
+        foreach (['cv', 'transcript_bachelor', 'transcript_master', 'salary_cert', 'undertaking'] as $code) {
             Document::factory()->for($this->application)->forItem($code)->accepted()->create();
         }
 
@@ -160,14 +160,14 @@ class OnFileTest extends TestCase
     public function test_instructor_iban_edit_after_acceptance_drops_only_iban(): void
     {
         $this->accepted($this->previous, 'iban');
-        $this->accepted($this->previous, 'degree');
+        $this->accepted($this->previous, 'degree_master');
         AuditLog::record($this->instructor->user_id, 'edit_profile', $this->instructor, null, 'bank_name,iban');
 
         $c = $this->workflow()->checklist($this->application);
 
         $this->assertSame('missing', $c['iban']['state']);
         $this->assertNull($c['iban']['source']);
-        $this->assertSame('on_file', $c['degree']['state']);
+        $this->assertSame('on_file', $c['degree_master']['state']);
     }
 
     public function test_unrelated_or_other_instructor_edit_keeps_copy_on_file(): void

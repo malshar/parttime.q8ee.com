@@ -58,15 +58,29 @@ class ChecklistDocument
         $section->addTextBreak();
         $section->addText('❖ قائمة المستندات المطلوبة :', $bold + ['underline' => 'single'], $rtl);
 
-        foreach (ChecklistItem::where('official', true)->orderBy('sort_order')->get() as $item) {
-            if ($item->isDepartment()) {
+        // Spec §5: the 12 official lines are fixed text, independent of how many per-degree items
+        // map to a line (several levels can share line 5/6). Lines 2/3 are department-issued and
+        // always print ☐; every other line looks at the applicant's applicable checklist rows for
+        // that line (none applicable → "لا ينطبق"; all satisfied → ☑; otherwise ☐).
+        foreach (ChecklistItem::OFFICIAL_LINES as $line => $info) {
+            if (in_array($line, [2, 3], true)) {
                 $mark = '☐';
-            } elseif (isset($checklist[$item->code])) {
-                $mark = in_array($checklist[$item->code]['state'], ApplicationWorkflow::SATISFIED_STATES, true) ? '☑' : '☐';
             } else {
-                $mark = '—';
+                $rows = array_filter($checklist, fn ($row) => $row['item']->official_line === $line);
+                if ($rows === []) {
+                    $mark = '—';
+                } else {
+                    $satisfied = true;
+                    foreach ($rows as $row) {
+                        if (! in_array($row['state'], ApplicationWorkflow::SATISFIED_STATES, true)) {
+                            $satisfied = false;
+                            break;
+                        }
+                    }
+                    $mark = $satisfied ? '☑' : '☐';
+                }
             }
-            $label = $item->label_ar.($item->note_ar ? ' ( '.$item->note_ar.' )' : '');
+            $label = $info['label'].($info['note'] ? ' ( '.$info['note'].' )' : '');
             if ($mark === '—') {
                 $label .= ' — لا ينطبق';
             }

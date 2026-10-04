@@ -42,7 +42,6 @@ class StagePagesTest extends TestCase
         $r->assertSeeInOrder([__('app.applications.stage1_title'), 'كشف درجات البكالوريوس', __('app.applications.stage2_title'), 'شهادة راتب حديثة']);
         $r->assertSee(__('app.exemptions.request'));
         $r->assertSee(__('app.documents.stage2_hint'));
-        $r->assertSee(__('app.documents.employer_letter_hint'));
         $r->assertDontSee(route('instructor.documents.store', [$this->application, 'iban']));
         $r->assertDontSee(route('instructor.salary.update'));
     }
@@ -52,7 +51,7 @@ class StagePagesTest extends TestCase
         $this->application->update(['status' => Application::STATUS_APPROVED]);
         $r = $this->actingAs($this->user)->get(route('instructor.applications.show', $this->application))->assertOk();
         $r->assertSee(route('instructor.documents.store', [$this->application, 'iban']));
-        $r->assertDontSee(route('instructor.documents.store', [$this->application, 'degree']));
+        $r->assertDontSee(route('instructor.documents.store', [$this->application, 'degree_master']));
         $r->assertSee(route('instructor.salary.update'));
         $r->assertDontSee(__('app.exemptions.request'));
         $r->assertSee(__('app.applications.stage2_pending'));
@@ -62,7 +61,7 @@ class StagePagesTest extends TestCase
     {
         $this->application->update(['status' => Application::STATUS_APPROVED]);
         $this->application->instructor->update(['basic_salary' => '900', 'total_salary' => '1200']);
-        foreach (['salary_cert', 'iban', 'employer_approval', 'undertaking'] as $code) {
+        foreach (['salary_cert', 'iban', 'undertaking'] as $code) {
             Document::factory()->for($this->application)->forItem($code)->accepted()->create();
         }
         $this->actingAs($this->user)->get(route('instructor.applications.show', $this->application))->assertOk()
@@ -81,7 +80,7 @@ class StagePagesTest extends TestCase
     public function test_admin_page_shows_exemption_forms_badges_and_decision_messages(): void
     {
         $this->application->update(['status' => Application::STATUS_UNDER_REVIEW]);
-        foreach (['civil_id', 'degree', 'transcript_master'] as $code) {
+        foreach (['civil_id', 'cv', 'degree_bachelor', 'degree_master', 'transcript_master'] as $code) {
             Document::factory()->for($this->application)->forItem($code)->accepted()->create();
         }
         $e = ChecklistExemption::factory()->for($this->application)->forItem('transcript_bachelor')->create(['reason' => 'سبب الطالب']);
@@ -102,6 +101,6 @@ class StagePagesTest extends TestCase
     {
         $this->application->update(['status' => Application::STATUS_COMPLETE]);
         app(ApplicationWorkflow::class)->committeeDecision($this->application, $this->admin, 'approved', '2026-10-01', 'ق/1', null);
-        Mail::assertSent(ApplicationApproved::class, fn ($m) => str_contains($r = $m->render(), 'شهادة راتب حديثة') && str_contains($r, __('app.mail.approved_stage2_intro', [], 'ar')) && str_contains($r, __('app.documents.employer_letter_hint', [], 'ar')));
+        Mail::assertSent(ApplicationApproved::class, fn ($m) => str_contains($r = $m->render(), 'شهادة راتب حديثة') && str_contains($r, __('app.mail.approved_stage2_intro', [], 'ar')));
     }
 }

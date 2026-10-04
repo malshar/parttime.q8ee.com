@@ -33,7 +33,7 @@ class AcademicBundleTest extends TestCase
         $old = Application::factory()->approved()->for(Term::factory()->create())->for($this->instructor)->create();
         $new = Application::factory()->approved()->for(Term::factory()->create(['type' => 'second', 'teaching_starts_on' => '2027-02-07', 'teaching_ends_on' => '2027-05-27']))->for($this->instructor)->create();
         CommitteeApproval::factory()->for($this->instructor)->create();
-        foreach ([[$old, 'degree', 'old-degree.pdf', 1], [$new, 'degree', 'new-degree.pdf', 1], [$new, 'degree', 'new-degree-2.pdf', 2], [$old, 'civil_id', 'id.pdf', 1], [$old, 'iban', 'iban.pdf', 1]] as [$app, $code, $name, $part]) {
+        foreach ([[$old, 'degree_master', 'old-degree.pdf', 1], [$new, 'degree_master', 'new-degree.pdf', 1], [$new, 'degree_master', 'new-degree-2.pdf', 2], [$old, 'civil_id', 'id.pdf', 1], [$old, 'iban', 'iban.pdf', 1]] as [$app, $code, $name, $part]) {
             $path = "applications/{$app->id}/".$name;
             Storage::disk('local')->put($path, 'content '.$name);
             Document::factory()->for($app)->forItem($code)->accepted()->create(['path' => $path, 'original_name' => $name, 'part' => $part, 'reviewed_at' => $app->is($new) ? now() : now()->subYear()]);
@@ -52,7 +52,7 @@ class AcademicBundleTest extends TestCase
         }
         $zip->close();
         sort($names);
-        $this->assertSame(['00-summary.docx', 'civil_id-1-id.pdf', 'degree-1-new-degree.pdf', 'degree-2-new-degree-2.pdf'], $names);
+        $this->assertSame(['00-summary.docx', 'civil_id-1-id.pdf', 'degree_master-1-new-degree.pdf', 'degree_master-2-new-degree-2.pdf'], $names);
         @unlink($zipPath);
     }
 

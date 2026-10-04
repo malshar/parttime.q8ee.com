@@ -36,7 +36,7 @@ class ApprovedPhaseTest extends TestCase
         $this->admin = User::factory()->admin()->create();
         $instructor = Instructor::factory()->for($this->user)->create();
         $this->application = Application::factory()->approved()->for(Term::factory()->open())->for($instructor)->create();
-        foreach (['civil_id', 'degree', 'transcript_bachelor', 'transcript_master'] as $code) {
+        foreach (['civil_id', 'cv', 'degree_bachelor', 'degree_master', 'transcript_bachelor', 'transcript_master'] as $code) {
             Document::factory()->for($this->application)->forItem($code)->accepted()->create();
         }
     }
@@ -50,7 +50,7 @@ class ApprovedPhaseTest extends TestCase
     {
         $this->upload('iban')->assertRedirect();
         $this->assertSame('pending', app(ApplicationWorkflow::class)->checklist($this->application)['iban']['state']);
-        $this->upload('degree')->assertForbidden();
+        $this->upload('degree_master')->assertForbidden();
         $this->assertSame(Application::STATUS_APPROVED, $this->application->fresh()->status);
     }
 
@@ -74,7 +74,7 @@ class ApprovedPhaseTest extends TestCase
 
     public function test_stage_one_review_refused_after_approval(): void
     {
-        $doc = $this->application->latestDocuments()->get('degree');
+        $doc = $this->application->latestDocuments()->get('degree_master');
         $this->actingAs($this->admin)->post(route('admin.documents.review', $doc), ['status' => 'rejected', 'reason' => 'x'])->assertSessionHasErrors('review');
         $this->assertSame('accepted', $doc->fresh()->status);
     }

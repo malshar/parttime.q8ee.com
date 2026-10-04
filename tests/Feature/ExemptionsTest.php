@@ -58,7 +58,7 @@ class ExemptionsTest extends TestCase
 
     public function test_refused_for_non_exemptable_stage_two_submitted_or_stranger(): void
     {
-        $this->request('degree')->assertForbidden();
+        $this->request('degree_master')->assertForbidden();
         $this->request('iban')->assertForbidden();
         $this->request('transcript_bachelor', as: User::factory()->instructor()->create())->assertForbidden();
         $this->application->update(['status' => Application::STATUS_SUBMITTED]);
@@ -103,7 +103,7 @@ class ExemptionsTest extends TestCase
     {
         config(['mail.admin_notify' => 'admin@example.com']);
         $e = ChecklistExemption::factory()->for($this->application)->forItem('transcript_bachelor')->rejected()->create(['decided_by' => $this->admin->id, 'notified_at' => now()]);
-        foreach (['civil_id', 'degree', 'transcript_master', 'salary_cert', 'iban', 'employer_approval', 'undertaking'] as $code) {
+        foreach (['civil_id', 'cv', 'degree_bachelor', 'degree_master', 'transcript_master', 'salary_cert', 'iban', 'undertaking'] as $code) {
             Document::factory()->for($this->application)->forItem($code)->accepted()->create();
         }
         $this->application->update(['status' => Application::STATUS_INCOMPLETE]);

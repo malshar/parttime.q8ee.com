@@ -43,7 +43,7 @@ class AttestationsTest extends TestCase
     /** Marks an approved application's stage 2 complete: the four stage-2 items accepted, plus social_insurance if private-sector, and both salary fields set. */
     private function completeStageTwo(Application $application): void
     {
-        $codes = ['salary_cert', 'iban', 'employer_approval', 'undertaking'];
+        $codes = ['salary_cert', 'iban', 'undertaking', 'timetable'];
         if ($application->instructor->isPrivateSector()) {
             $codes[] = 'social_insurance';
         }

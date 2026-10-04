@@ -38,13 +38,13 @@ class StageTwoGatingTest extends TestCase
         $instructor = Instructor::factory()->for(User::factory()->instructor())->create(['full_name' => $name,
             'basic_salary' => $salary ? '900' : null, 'total_salary' => $salary ? '1200' : null]);
         $app = Application::factory()->approved()->for($this->term)->for($instructor)->create();
+        $section = Section::factory()->for($this->term)->create();
+        Assignment::factory()->for($app)->for($section)->create();
         if ($docs) {
-            foreach (['salary_cert', 'iban', 'employer_approval', 'undertaking'] as $code) {
+            foreach (['salary_cert', 'iban', 'undertaking', 'timetable'] as $code) {
                 Document::factory()->for($app)->forItem($code)->accepted()->create();
             }
         }
-        $section = Section::factory()->for($this->term)->create();
-        Assignment::factory()->for($app)->for($section)->create();
 
         return $app;
     }

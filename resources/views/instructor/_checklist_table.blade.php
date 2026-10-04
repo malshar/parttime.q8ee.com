@@ -40,9 +40,6 @@
                     @elseif ($row['exemption']?->status === 'rejected' && ! $row['document'])
                         <div class="small text-danger">{{ __('app.exemptions.rejected_line', ['note' => $row['exemption']->decision_note]) }}</div>
                     @endif
-                    @if ($row['item']->code === 'employer_approval')
-                        <div class="small text-muted">{{ __('app.documents.employer_letter_hint') }}</div>
-                    @endif
                 </td>
                 <td>
                     @if ($document)

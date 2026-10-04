@@ -8,6 +8,5 @@
         @endforeach
         <li>{{ __('app.profile.salary_missing', [], 'ar') }}</li>
     </ul>
-    <p>{{ __('app.documents.employer_letter_hint', [], 'ar') }}</p>
     <p><a href="{{ $url }}">{{ __('app.mail.open_application', [], 'ar') }}</a></p>
 @endsection

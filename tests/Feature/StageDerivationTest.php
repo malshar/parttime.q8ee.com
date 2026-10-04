@@ -25,9 +25,9 @@ class StageDerivationTest extends TestCase
 
     private ApplicationWorkflow $workflow;
 
-    private const STAGE1 = ['civil_id', 'degree', 'transcript_bachelor', 'transcript_master'];
+    private const STAGE1 = ['civil_id', 'cv', 'degree_bachelor', 'degree_master', 'transcript_bachelor', 'transcript_master'];
 
-    private const STAGE2 = ['salary_cert', 'iban', 'employer_approval', 'undertaking'];
+    private const STAGE2 = ['salary_cert', 'iban', 'undertaking'];
 
     protected function setUp(): void
     {
@@ -58,7 +58,7 @@ class StageDerivationTest extends TestCase
     {
         $rows = $this->workflow->checklist($this->application);
         $this->assertSame([...self::STAGE1, ...self::STAGE2], array_keys($rows));
-        $this->assertSame(1, $rows['degree']['stage']);
+        $this->assertSame(1, $rows['degree_master']['stage']);
         $this->assertSame(2, $rows['iban']['stage']);
         $this->assertNull($rows['transcript_bachelor']['exemption']);
     }
@@ -87,14 +87,14 @@ class StageDerivationTest extends TestCase
     public function test_submit_gate_reads_stage_one_only_and_accepts_a_pending_exemption(): void
     {
         $this->assertFalse($this->workflow->allRequiredUploaded($this->application));
-        $this->accept(['civil_id', 'degree', 'transcript_master']);
+        $this->accept(['civil_id', 'cv', 'degree_bachelor', 'degree_master', 'transcript_master']);
         ChecklistExemption::factory()->for($this->application)->forItem('transcript_bachelor')->create();
         $this->assertTrue($this->workflow->allRequiredUploaded($this->application), 'stage-2 items and a pending exemption must not block submission');
     }
 
     public function test_complete_gate_blocks_on_pending_exemption_and_passes_on_accepted_one(): void
     {
-        $this->accept(['civil_id', 'degree', 'transcript_master']);
+        $this->accept(['civil_id', 'cv', 'degree_bachelor', 'degree_master', 'transcript_master']);
         $exemption = ChecklistExemption::factory()->for($this->application)->forItem('transcript_bachelor')->create();
         $this->assertFalse($this->workflow->allRequiredAccepted($this->application));
         $this->assertTrue($this->workflow->hasUndecidedExemptions($this->application));
@@ -106,7 +106,7 @@ class StageDerivationTest extends TestCase
 
     public function test_mark_complete_message_names_exemptions_when_they_are_the_only_blocker(): void
     {
-        $this->accept(['civil_id', 'degree', 'transcript_master']);
+        $this->accept(['civil_id', 'cv', 'degree_bachelor', 'degree_master', 'transcript_master']);
         ChecklistExemption::factory()->for($this->application)->forItem('transcript_bachelor')->create();
         $this->application->update(['status' => Application::STATUS_UNDER_REVIEW]);
         try {
@@ -141,7 +141,7 @@ class StageDerivationTest extends TestCase
         foreach (['iban', 'salary_cert'] as $code) {
             Document::factory()->for($earlier)->forItem($code)->accepted()->create();
         }
-        $this->accept(['employer_approval', 'undertaking']);
+        $this->accept(['undertaking']);
         $rows = $this->workflow->checklist($this->application->fresh());
         $this->assertSame(ApplicationWorkflow::STATE_ON_FILE, $rows['iban']['state']);
         $this->assertSame('missing', $rows['salary_cert']['state'], 'renews each term');
@@ -158,7 +158,7 @@ class StageDerivationTest extends TestCase
     public function test_optional_rows_are_ignored_by_every_gate(): void
     {
         ChecklistItem::where('code', 'transcript_master')->update(['optional' => true]);
-        $this->accept(['civil_id', 'degree', 'transcript_bachelor']);
+        $this->accept(['civil_id', 'cv', 'degree_bachelor', 'degree_master', 'transcript_bachelor']);
         $this->assertTrue($this->workflow->allRequiredUploaded($this->application));
         $this->assertTrue($this->workflow->allRequiredAccepted($this->application));
     }

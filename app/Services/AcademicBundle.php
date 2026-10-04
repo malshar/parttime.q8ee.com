@@ -6,6 +6,7 @@ use App\Models\ChecklistExemption;
 use App\Models\ChecklistItem;
 use App\Models\Document;
 use App\Models\Instructor;
+use App\Models\InstructorDegree;
 use App\Models\User;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
@@ -20,7 +21,9 @@ use PhpOffice\PhpWord\Style\Language;
 /** The academic documents bundle handed to the committee for a year decision (spec M6 §6). */
 class AcademicBundle
 {
-    public const ITEMS = ['civil_id', 'degree', 'transcript_bachelor', 'transcript_master', 'equivalency'];
+    public const ITEMS = ['civil_id', 'cv', 'degree_bachelor', 'degree_master', 'degree_phd',
+        'transcript_bachelor', 'transcript_master', 'transcript_phd',
+        'equivalency_bachelor', 'equivalency_master', 'equivalency_phd'];
 
     /** The head (part 1) of the latest accepted document per item, across all the instructor's applications, with `parts` loaded. */
     public function latestAccepted(Instructor $instructor): Collection
@@ -131,12 +134,24 @@ class AcademicBundle
             $section->addText($line, [], $rtl);
         }
 
-        $labels = ChecklistItem::whereIn('code', ['equivalency', 'transcript_bachelor', 'transcript_master'])->pluck('label_ar', 'code');
+        $labels = ChecklistItem::whereIn('code', [
+            'transcript_bachelor', 'transcript_master', 'transcript_phd',
+            'equivalency_bachelor', 'equivalency_master', 'equivalency_phd',
+        ])->pluck('label_ar', 'code');
 
-        $section->addText($labels['equivalency'].' : '.$this->equivalencyLine($instructor, $documents), [], $rtl);
-
-        foreach (['transcript_bachelor', 'transcript_master'] as $code) {
+        // One line per transcript level (spec: loop the three codes).
+        foreach (InstructorDegree::LEVELS as $level) {
+            $code = 'transcript_'.$level;
             $section->addText($labels[$code].' : '.$this->transcriptLine($code, $documents, $exemptions), [], $rtl);
+        }
+
+        // One line per equivalency level that applies (held and foreign); levels that do not apply print nothing.
+        foreach (InstructorDegree::LEVELS as $level) {
+            if (! $instructor->holds($level) || ! $instructor->isForeignDegree($level)) {
+                continue;
+            }
+            $code = 'equivalency_'.$level;
+            $section->addText($labels[$code].' : '.$this->equivalencyLine($code, $documents), [], $rtl);
         }
 
         $section->addText($instructor->employer.' — '.$instructor->job_title, [], $rtl);
@@ -162,12 +177,9 @@ class AcademicBundle
         return $path;
     }
 
-    private function equivalencyLine(Instructor $instructor, Collection $documents): string
+    private function equivalencyLine(string $code, Collection $documents): string
     {
-        if (! $instructor->isForeignDegree()) {
-            return __('app.bundle.not_applicable', [], 'ar');
-        }
-        if ($document = $documents->get('equivalency')) {
+        if ($document = $documents->get($code)) {
             return __('app.bundle.on_file', ['date' => $document->reviewed_at->format('Y-m-d')], 'ar');
         }
 
