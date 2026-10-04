@@ -38,11 +38,17 @@ final class AttestationGenerator
             throw new DomainException(__('app.attestations.locked'));
         }
 
-        $rows = $this->weeks($term, $sections, $year, $month);
+        $sectionIds = [];
+        $rows = $this->weeks($term, $sections, $year, $month, $sectionIds);
+        // Spec §7: the course total is the sum of seats_registered over the distinct sections that
+        // appear in any week, not the weeks' own per-week counts (which double-count a section that
+        // meets in several weeks).
+        $studentTotal = (int) $sections->whereIn('id', $sectionIds)->sum(fn ($s) => (int) $s->seats_registered);
 
-        return DB::transaction(function () use ($application, $year, $month, $by, $existing, $rows) {
+        return DB::transaction(function () use ($application, $year, $month, $by, $existing, $rows, $studentTotal) {
             $attestation = $existing ?? new Attestation(['application_id' => $application->id, 'year' => $year, 'month' => $month]);
-            $attestation->fill(['status' => Attestation::STATUS_GENERATED, 'generated_at' => now(), 'generated_by' => $by?->id, 'exported_at' => null])->save();
+            $attestation->fill(['status' => Attestation::STATUS_GENERATED, 'generated_at' => now(), 'generated_by' => $by?->id, 'exported_at' => null,
+                'student_total' => $studentTotal, 'generated_student_total' => $studentTotal])->save();
             $attestation->weeks()->delete();
             foreach ($rows as $row) {
                 foreach (AttestationWeek::EDITABLE as $col) {
@@ -57,10 +63,12 @@ final class AttestationGenerator
 
     /**
      * @param  Collection<int, Section>  $sections  with meetings loaded
+     * @param  list<int>  $sectionIds  out param: distinct ids of sections that meet in any week (spec §7)
      * @return list<array<string, mixed>>
      */
-    public function weeks(Term $term, Collection $sections, int $year, int $month): array
+    public function weeks(Term $term, Collection $sections, int $year, int $month, array &$sectionIds = []): array
     {
+        $sectionIds = [];
         $monthStart = Carbon::create($year, $month, 1)->startOfDay();
         $monthEnd = $monthStart->copy()->endOfMonth()->startOfDay();
         $from = $term->teaching_starts_on->greaterThan($monthStart) ? $term->teaching_starts_on->copy()->startOfDay() : $monthStart;
@@ -92,6 +100,7 @@ final class AttestationGenerator
             $n++;
             $weekdays = array_map(fn (Carbon $d) => $d->dayOfWeek, $working);
             $weekSections = $sections->filter(fn ($s) => $s->meetings->contains(fn ($m) => in_array((int) $m->day_of_week, $weekdays, true)))->values();
+            $sectionIds = array_values(array_unique(array_merge($sectionIds, $weekSections->pluck('id')->all())));
             $minutes = ['theory' => 0, 'practical' => 0, 'field' => 0];
             foreach ($weekSections as $s) {
                 foreach ($s->meetings as $m) {

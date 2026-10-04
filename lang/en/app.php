@@ -336,6 +336,7 @@ return [
         'total' => 'Total',
         'note' => 'Notes',
         'monthly_total' => 'Monthly total',
+        'student_total' => 'Total students (sum per section)',
         'generated_value' => 'Generated: :value',
         'hours_format' => 'Enter hours with Western digits and a decimal point, e.g. 2 or 2.5.',
         'saved' => 'Changes saved.',

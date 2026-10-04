@@ -38,7 +38,9 @@ class AttestationDocumentTest extends TestCase
             ?? Term::factory()->open()->create(['type' => 'summer', 'academic_year' => '2025-2026', 'teaching_starts_on' => '2026-06-07', 'teaching_ends_on' => '2026-07-23']);
         $instructor = Instructor::factory()->for(User::factory()->instructor())->create(['full_name' => $name, 'civil_id' => $civilId, 'job_title' => 'مهندس <أول>', 'work_phone' => '22334455', 'home_phone' => '25556677', 'mobile' => '99887766']);
         $application = Application::factory()->approved()->for($term)->for($instructor)->create(['assignment_decision_number' => '1234', 'assignment_decision_date' => '2026-05-20', 'weekly_minutes' => 600]);
-        $a = Attestation::factory()->for($application)->create(['year' => 2026, 'month' => 6]);
+        // Weeks here are built by hand (not through the generator), so the course total (spec §7) is set directly;
+        // it matches the two manually-created weeks' student_count (18 each) summed, as the old per-week sum did.
+        $a = Attestation::factory()->for($application)->create(['year' => 2026, 'month' => 6, 'student_total' => 36, 'generated_student_total' => 36]);
         AttestationWeek::factory()->for($a)->create(['week_number' => 1, 'date_from' => '2026-06-07', 'date_to' => '2026-06-11', 'theory_minutes' => 240, 'practical_minutes' => 360, 'student_count' => 18, 'courses_text' => "الدوائر الكهربائية (7230101)\nالرسم الهندسي (7210050)", 'note_ar' => 'أسبوع كامل']);
         AttestationWeek::factory()->for($a)->create(['week_number' => 2, 'date_from' => '2026-06-14', 'date_to' => '2026-06-18', 'theory_minutes' => 120, 'practical_minutes' => 360, 'student_count' => 18, 'note_ar' => "الأحد- الاثنين- الأربعاء- الخميس (فقط)\nيوم الثلاثاء 16 يونيو 2026 إجازة رأس السنة الهجرية"]);
 

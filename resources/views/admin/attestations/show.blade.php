@@ -84,7 +84,12 @@
             @endforeach
             <tr class="table-secondary fw-bold">
                 <td colspan="3">{{ __('app.attestations.monthly_total') }}</td>
-                <td>{{ $totals['student_count'] }}</td>
+                <td>
+                    <input type="number" min="0" max="99999" name="student_total" class="form-control form-control-sm"
+                        title="{{ __('app.attestations.student_total') }}" aria-label="{{ __('app.attestations.student_total') }}"
+                        value="{{ old('student_total', $totals['student_count']) }}" @disabled(! $editable)>
+                    @if ((int) $attestation->student_total !== (int) $attestation->generated_student_total)<div class="form-text">{{ __('app.attestations.generated_value', ['value' => $attestation->generated_student_total]) }}</div>@endif
+                </td>
                 <td>{{ \App\Models\Section::hoursForForm($totals['theory_minutes']) }}</td>
                 <td>{{ \App\Models\Section::hoursForForm($totals['practical_minutes']) }}</td>
                 <td>{{ \App\Models\Section::hoursForForm($totals['field_minutes']) }}</td>

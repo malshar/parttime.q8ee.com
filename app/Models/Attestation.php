@@ -17,7 +17,7 @@ class Attestation extends Model
 
     public const STATUS_EXPORTED = 'exported';
 
-    protected $fillable = ['application_id', 'year', 'month', 'status', 'generated_at', 'generated_by', 'exported_at', 'admin_note'];
+    protected $fillable = ['application_id', 'year', 'month', 'status', 'generated_at', 'generated_by', 'exported_at', 'admin_note', 'student_total', 'generated_student_total'];
 
     protected function casts(): array
     {
@@ -54,12 +54,17 @@ class Attestation extends Model
         return ArabicDate::monthTitle($this->monthIndex() ?? 1, (int) $this->month);
     }
 
-    /** @return array{student_count:int, theory_minutes:int, practical_minutes:int, field_minutes:int, total_minutes:int} */
+    /**
+     * `student_count` is the stored per-course total (spec §7: sum of `seats_registered` over the
+     * distinct sections appearing in any week, not the weeks' own per-week counts summed again).
+     *
+     * @return array{student_count:int, theory_minutes:int, practical_minutes:int, field_minutes:int, total_minutes:int}
+     */
     public function totals(): array
     {
-        $t = ['student_count' => 0, 'theory_minutes' => 0, 'practical_minutes' => 0, 'field_minutes' => 0];
+        $t = ['student_count' => (int) $this->student_total, 'theory_minutes' => 0, 'practical_minutes' => 0, 'field_minutes' => 0];
         foreach ($this->weeks as $w) {
-            foreach (array_keys($t) as $k) {
+            foreach (['theory_minutes', 'practical_minutes', 'field_minutes'] as $k) {
                 $t[$k] += (int) $w->$k;
             }
         }

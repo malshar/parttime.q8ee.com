@@ -16,6 +16,7 @@ class AttestationUpdateRequest extends FormRequest
         $hours = ['required', 'regex:/^\d{1,3}(\.\d{1,3})?$/'];
 
         return [
+            'student_total' => ['nullable', 'integer', 'min:0', 'max:99999'],
             'weeks' => ['required', 'array'],
             'weeks.*.courses_text' => ['nullable', 'string', 'max:2000'],
             'weeks.*.student_count' => ['required', 'integer', 'min:0', 'max:9999'],
@@ -66,5 +67,12 @@ class AttestationUpdateRequest extends FormRequest
         }
 
         return $out;
+    }
+
+    public function studentTotal(): ?int
+    {
+        $value = $this->validated('student_total');
+
+        return $value === null ? null : (int) $value;
     }
 }

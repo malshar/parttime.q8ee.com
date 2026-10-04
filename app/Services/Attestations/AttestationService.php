@@ -110,9 +110,9 @@ final class AttestationService
      * @param  array<int, array<string, mixed>>  $weeks  week id => editable columns (minutes already converted)
      * @return list<string> changed column names, sorted
      */
-    public function update(Attestation $attestation, array $weeks, User $by): array
+    public function update(Attestation $attestation, array $weeks, User $by, ?int $studentTotal = null): array
     {
-        return DB::transaction(function () use ($attestation, $weeks, $by) {
+        return DB::transaction(function () use ($attestation, $weeks, $by, $studentTotal) {
             $attestation = Attestation::whereKey($attestation->id)->lockForUpdate()->with(['weeks', 'application.term'])->firstOrFail();
             $this->assertEditable($attestation);
             $matched = false;
@@ -132,6 +132,10 @@ final class AttestationService
             }
             if (! $matched) {
                 throw new DomainException(__('app.attestations.stale_form'));
+            }
+            if ($studentTotal !== null && (int) $attestation->student_total !== $studentTotal) {
+                $attestation->update(['student_total' => $studentTotal]);
+                $changed[] = 'student_total';
             }
             $changed = array_values(array_unique($changed));
             sort($changed);

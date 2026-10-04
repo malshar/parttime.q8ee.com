@@ -59,7 +59,10 @@ class AttestationGeneratorTest extends TestCase
         ], $rows);
         $this->assertSame('الدوائر الكهربائية 7230101', $a->weeks[0]->courses_text);
         $this->assertSame(18, $a->weeks[0]->student_count);
-        $this->assertSame(['student_count' => 72, 'theory_minutes' => 840, 'practical_minutes' => 1200, 'field_minutes' => 0, 'total_minutes' => 2040], $a->totals());
+        // 18 seats on one section, not 18 x 4 weeks (spec §7: the course total, not the weeks' counts summed again).
+        $this->assertSame(['student_count' => 18, 'theory_minutes' => 840, 'practical_minutes' => 1200, 'field_minutes' => 0, 'total_minutes' => 2040], $a->totals());
+        $this->assertSame(18, $a->student_total);
+        $this->assertSame(18, $a->generated_student_total);
         $this->assertSame(Attestation::STATUS_GENERATED, $a->status);
         $this->assertSame(1, $a->monthIndex());
     }

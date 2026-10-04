@@ -11,6 +11,7 @@ use App\Models\Instructor;
 use App\Models\Section;
 use App\Models\Term;
 use App\Models\User;
+use App\Services\Attestations\AttestationDocument;
 use App\Services\Attestations\AttestationGenerator;
 use Database\Seeders\ChecklistItemSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -335,5 +336,71 @@ class AttestationsTest extends TestCase
 
         $this->actingAs($this->admin)->get(route('admin.attestations.show', $a))->assertDontSee(route('admin.attestations.regenerate', $a));
         $this->actingAs($this->admin)->post(route('admin.attestations.regenerate', $a))->assertSessionHasErrors(['attestation' => __('app.attestations.no_assignments')]);
+    }
+
+    /** Spec §7: the printed/edited total is the sum per course (distinct section), not the weeks' per-week counts summed again. */
+    public function test_student_total_is_the_sum_per_section_not_per_week(): void
+    {
+        $application = Application::factory()->approved()->for($this->term)
+            ->for(Instructor::factory()->for(User::factory()->instructor())->create(['full_name' => 'سعد فهد']))->create();
+        $this->completeStageTwo($application);
+        $sectionA = Section::factory()->for($this->term)->create(['seats_registered' => 20]);
+        $sectionB = Section::factory()->for($this->term)->create(['seats_registered' => 15]);
+        foreach ([$sectionA, $sectionB] as $section) {
+            foreach ([0, 1, 2] as $day) {
+                $section->meetings()->create(['day_of_week' => $day, 'type' => 'theory', 'starts_at' => '08:00', 'ends_at' => '09:00', 'minutes' => 60, 'activity_ar' => 'محاضرة']);
+            }
+            Assignment::factory()->for($application)->for($section)->create();
+        }
+
+        $a = app(AttestationGenerator::class)->generate($application, 2026, 6, $this->admin);
+
+        $this->assertGreaterThanOrEqual(3, $a->weeks->count());
+        foreach ($a->weeks as $w) {
+            $this->assertSame(35, $w->student_count, "week {$w->week_number}");
+        }
+        $this->assertSame(35, $a->totals()['student_count']);
+        $this->assertSame(35, $a->student_total);
+        $this->assertSame(35, $a->generated_student_total);
+
+        $html = $this->actingAs($this->admin)->get(route('admin.attestations.show', $a))->assertOk()->getContent();
+        $this->assertSame(1, substr_count($this->totalsRowHtml($html), '35'));
+
+        $xml = $this->documentXml(app(AttestationDocument::class)->docx($a->load('weeks', 'application.instructor', 'application.term')));
+        $this->assertStringContainsString('>35<', $xml);
+
+        $payload = $a->weeks->mapWithKeys(fn ($w) => [$w->id => [
+            'courses_text' => $w->courses_text, 'student_count' => $w->student_count,
+            'theory_hours' => Section::hoursForForm($w->theory_minutes), 'practical_hours' => Section::hoursForForm($w->practical_minutes),
+            'field_hours' => Section::hoursForForm($w->field_minutes), 'note_ar' => $w->note_ar,
+        ]])->all();
+
+        $this->actingAs($this->admin)->put(route('admin.attestations.update', $a), ['student_total' => 30, 'weeks' => $payload])
+            ->assertRedirect(route('admin.attestations.show', $a));
+
+        $a->refresh();
+        $this->assertSame(30, $a->totals()['student_count']);
+        $this->assertSame(35, $a->generated_student_total);
+        $this->assertDatabaseHas('audit_log', ['action' => 'update_attestation', 'subject_id' => $a->id, 'details' => 'student_total']);
+    }
+
+    /** The totals row's own markup (table-secondary fw-bold), to count digits inside it only. */
+    private function totalsRowHtml(string $html): string
+    {
+        preg_match('~<tr class="table-secondary fw-bold">.*?</tr>~s', $html, $m);
+        $this->assertNotEmpty($m, 'totals row not found');
+
+        return $m[0];
+    }
+
+    private function documentXml(string $path): string
+    {
+        $zip = new \ZipArchive;
+        $this->assertTrue($zip->open($path));
+        $xml = $zip->getFromName('word/document.xml');
+        $zip->close();
+        unlink($path);
+
+        return $xml;
     }
 }

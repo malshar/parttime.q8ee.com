@@ -74,7 +74,7 @@ class AttestationController extends Controller
     {
         $this->authorize('update', $attestation);
         try {
-            $this->service->update($attestation, $request->weeks(), $request->user());
+            $this->service->update($attestation, $request->weeks(), $request->user(), $request->studentTotal());
         } catch (\DomainException $e) {
             return back()->withErrors(['attestation' => $e->getMessage()]);
         }
