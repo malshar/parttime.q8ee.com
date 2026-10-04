@@ -1,9 +1,9 @@
 # CLAUDE.md — parttime.q8ee.com (المنتدبون / Part-timers & Interns Management)
 
-> **Status (2026-10-03): live at https://parttime.q8ee.com — milestones 1–4,
+> **Status (2026-10-05): live at https://parttime.q8ee.com — milestones 1–4,
 > 5a and the (خ-3) spacing hotfix merged on `main` and deployed.** Laravel 12 app
-> (`php artisan test` green, 383 tests passed, 1 skipped, on branch
-> `milestone-6-year-approval` after the milestone 6 final fix wave). Milestone 1 (intake) shipped first;
+> (`php artisan test` green, 403 tests passed, 1 skipped, on branch
+> `milestone-7a-checklist-degrees` after Task 5). Milestone 1 (intake) shipped first;
 > milestone 2 adds: the `complete` application status with a three-group
 > attention list, a committee decision step (replacing direct approve/reject)
 > with a consolidated rejection notice, reopening of withdrawn applications,
@@ -77,7 +77,29 @@
 > term-end page at `/admin/terms/{id}/closing` (linked from the terms
 > index) shows attestation-month coverage, next-term continuation
 > readiness, and counts. Deploy note: two migrations, no server steps; the
-> renewal batch needs the target year's first term to exist.** The (خ-3)
+> renewal batch needs the target year's first term to exist.**
+> **Milestone 7a (checklist & degrees, branch `milestone-7a-checklist-degrees`)
+> is implemented: each instructor's degrees are rows in `instructor_degrees`
+> (one per level held — bachelor required, master/phd optional; the old
+> single-degree `instructors.highest_degree`/`degree_title`/`degree_country`/
+> `degree_obtained_on` columns are dropped, their data migrated into the new
+> table first). The Check List has one certificate (`degree_<level>`),
+> transcript (`transcript_<level>`) and, for a foreign degree, equivalency
+> (`equivalency_<level>`) item per level held, plus a required CV item
+> (`cv`); `employer_approval` and the department's `schedule` item are
+> retired (`condition = never`, never shown to anyone). The applicant's own
+> class timetable, exported from the Banner system, is uploaded only once
+> the term's sections are assigned (`timetable`, condition `assigned`).
+> `checklist_items.official_line` maps each item to one of the printed
+> Check List's fixed 12 lines (`ChecklistItem::OFFICIAL_LINES`), replacing
+> the old per-item `official` boolean — a line shows ☑ only once every
+> applicable item for that line is satisfied. The college's undertaking
+> form is hosted for download at `/forms/undertaking` (linked from the
+> `undertaking` checklist row on both the instructor and admin pages). The
+> monthly (خ-3) attestation stores one `student_total` per course (summed
+> once per section across the month, not re-summed per week) alongside the
+> generator's own `generated_student_total`, editable by the admin on the
+> attestation page.** The (خ-3)
 > Word template is `resources/forms/kh3-template.docx`, rebuilt by
 > `scripts/build-kh3-template.py` from the official blank form. Design:
 > `docs/superpowers/specs/2026-09-28-parttime-system-design.md` (milestone 1),
@@ -212,8 +234,20 @@ shows the approval history and an academic bundle ZIP export. The term-end
 page at `/admin/terms/{id}/closing` (linked from the terms index) shows
 attestation-month coverage, next-term continuation readiness, and counts.
 
-Next step: deploy milestone 6 (two migrations, no seeder changes), then
-create the next academic year's first term before running a renewal batch
-against it. Then the first real applicants, and re-export/re-import the
-term's jadawil timetable (v2.4.13 or later, with seat columns `الحد الأقصى`,
-`مسجلة`, `متبقية`) so the student count prints on (خ-3).
+Milestone 7a (checklist & degrees, branch `milestone-7a-checklist-degrees`)
+is implemented: degrees per instructor (`instructor_degrees`, one row per
+level held; the old single-degree columns are dropped and migrated), a
+Check List item per degree level (certificate/transcript/equivalency) plus
+a required CV, `employer_approval` and the department `schedule` item
+retired, the applicant's timetable uploaded from Banner only after
+assignment, `checklist_items.official_line` mapping items to the printed
+Check List's fixed lines, the college undertaking form downloadable at
+`/forms/undertaking`, and the (خ-3) student total stored per course and
+editable by the admin.
+
+Next step: deploy milestone 7a — five migrations, two of them data
+migrations (legacy degree fields copied into `instructor_degrees`;
+`degree`/`equivalency` uploads re-pointed to the highest level's items;
+existing attestations' student totals backfilled) — plus a
+`ChecklistItemSeeder` re-run (21 items). Then milestone 7b: several terms
+open at once, signed attestations, and export with documents.

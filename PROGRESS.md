@@ -207,3 +207,31 @@ the admin and signed on paper; there is no instructor confirmation step.
   failure, a continuation's stage-2 table hides satisfied on-file rows, and
   `committeeDecision()` checks `isFinal()` before `committee_not_needed`.
   `php artisan test` green (383 passed, 1 skipped). Deploy pending.
+- 2026-10-05 — milestone 7a (checklist & degrees) on branch
+  `milestone-7a-checklist-degrees`, Tasks 1-5: each instructor's degrees are
+  rows in a new `instructor_degrees` table (one per level held — bachelor
+  required, master/phd optional), migrated from the old single-degree
+  `instructors.highest_degree`/`degree_title`/`degree_country`/
+  `degree_obtained_on` columns, which are then dropped; the Check List gains
+  one certificate/transcript/equivalency item per degree level
+  (`degree_<level>`, `transcript_<level>`, `equivalency_<level>`) plus a
+  required `cv` item; `employer_approval` and the department's `schedule`
+  item are retired (`condition = never`, never shown); the applicant's own
+  timetable, exported from the Banner system, is uploaded only once the
+  term's sections are assigned (`timetable`); `checklist_items.official_line`
+  maps items to the printed Check List's fixed 12 lines
+  (`ChecklistItem::OFFICIAL_LINES`), replacing the old `official` boolean,
+  with a line marked ☑ only once every applicable item for it is satisfied;
+  old `degree`/`equivalency` documents, exemptions and renewals are
+  re-pointed to the per-level item matching each instructor's highest
+  degree (`App\Support\RepointDegreeDocuments`); the college undertaking
+  form is hosted for download at `/forms/undertaking`
+  (`FormController::undertaking()`); the monthly (خ-3) attestation stores
+  one `student_total` per course (summed once per section across the
+  month, not re-summed per week) alongside the generator's own
+  `generated_student_total`, editable by the admin, with existing
+  (already-generated) attestations backfilled by
+  `App\Support\BackfillStudentTotals` so they do not print 0 until
+  regenerated. `php artisan test` green (403 passed, 1 skipped). Deploy
+  pending (five migrations, two of them data migrations, plus a
+  `ChecklistItemSeeder` re-run of 21 items; no server steps).
