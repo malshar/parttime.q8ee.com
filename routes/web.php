@@ -15,6 +15,7 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\Auth\VerificationController;
+use App\Http\Controllers\FormController;
 use App\Http\Controllers\Instructor\ApplicationController as InstructorApplicationController;
 use App\Http\Controllers\Instructor\DocumentController as InstructorDocumentController;
 use App\Http\Controllers\Instructor\ProfileController;
@@ -38,6 +39,7 @@ Route::middleware('auth')->group(function () {
     Route::get('email/verify', [VerificationController::class, 'notice'])->name('verification.notice');
     Route::get('email/verify/{id}/{hash}', [VerificationController::class, 'verify'])->middleware(['signed', 'throttle:6,1'])->name('verification.verify');
     Route::post('email/verification-notification', [VerificationController::class, 'resend'])->middleware('throttle:6,1')->name('verification.send');
+    Route::get('forms/undertaking', [FormController::class, 'undertaking'])->name('forms.undertaking');
 });
 
 // Instructor area (verified only).

@@ -25,6 +25,9 @@
                     @if ($item->note_ar)
                         <div class="small text-muted">{{ $item->note_ar }}</div>
                     @endif
+                    @if ($item->code === 'undertaking')
+                        <div class="small"><a href="{{ route('forms.undertaking') }}" target="_blank">{{ __('app.documents.form_download') }}</a></div>
+                    @endif
                 </td>
                 <td>
                     <span class="badge {{ $row['state'] === 'on_file' ? 'bg-info text-dark' : 'bg-secondary' }}">{{ __('app.documents.states.'.$row['state']) }}</span>
