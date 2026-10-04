@@ -9,6 +9,7 @@ use App\Models\AuditLog;
 use App\Support\ProfileDiff;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class ProfileController extends Controller
@@ -34,13 +35,16 @@ class ProfileController extends Controller
         }
 
         $changed = ProfileDiff::changedFields($instructor, $data, $rows);
-        $instructor->fill($data)->save();
 
-        $instructor->degrees()->whereNotIn('level', array_keys($rows))->delete();
-        foreach ($rows as $level => $row) {
-            $instructor->degrees()->updateOrCreate(['level' => $level], $row);
-        }
-        $instructor->syncHighestDegree();
+        DB::transaction(function () use ($instructor, $data, $rows) {
+            $instructor->fill($data)->save();
+
+            $instructor->degrees()->whereNotIn('level', array_keys($rows))->delete();
+            foreach ($rows as $level => $row) {
+                $instructor->degrees()->updateOrCreate(['level' => $level], $row);
+            }
+            $instructor->syncHighestDegree();
+        });
 
         AuditLog::record($request->user()->id, 'admin_edit_profile', $instructor, null, $changed === [] ? null : implode(',', $changed));
 

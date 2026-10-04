@@ -10,6 +10,7 @@ use App\Models\Instructor;
 use App\Support\ProfileDiff;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class ProfileController extends Controller
@@ -38,16 +39,21 @@ class ProfileController extends Controller
         }
 
         $changed = ProfileDiff::changedFields($user->instructor()->first() ?? new Instructor, $data, $rows);
-        $instructor = $user->instructor()->updateOrCreate(['user_id' => $user->id], $data);
+
+        $instructor = DB::transaction(function () use ($user, $data, $rows) {
+            $instructor = $user->instructor()->updateOrCreate(['user_id' => $user->id], $data);
+
+            $instructor->degrees()->whereNotIn('level', array_keys($rows))->delete();
+            foreach ($rows as $level => $row) {
+                $instructor->degrees()->updateOrCreate(['level' => $level], $row);
+            }
+            $instructor->syncHighestDegree();
+
+            return $instructor;
+        });
         // Keep the request's user object consistent with what was just saved (it may have cached a
         // null "instructor" above, before this profile existed).
         $user->setRelation('instructor', $instructor);
-
-        $instructor->degrees()->whereNotIn('level', array_keys($rows))->delete();
-        foreach ($rows as $level => $row) {
-            $instructor->degrees()->updateOrCreate(['level' => $level], $row);
-        }
-        $instructor->syncHighestDegree();
 
         if ($changed !== []) {
             // Field names only, never values (spec §4.2 rule 4b reads these).

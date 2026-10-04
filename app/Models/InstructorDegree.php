@@ -28,17 +28,4 @@ class InstructorDegree extends Model
     {
         return strtoupper((string) $this->country) !== 'KW';
     }
-
-    /** Used by the create-table migration and by tests exercising that copy directly (no legacy row left behind to copy from otherwise). */
-    public static function copyFromLegacy(int $instructorId, string $level, string $title, string $country, string $date): self
-    {
-        $degree = self::updateOrCreate(
-            ['instructor_id' => $instructorId, 'level' => $level],
-            ['title' => $title, 'country' => $country, 'obtained_on' => $date],
-        );
-
-        Instructor::where('id', $instructorId)->update(['highest_degree' => $level]);
-
-        return $degree;
-    }
 }

@@ -3,10 +3,13 @@
 namespace Tests\Feature;
 
 use App\Models\Instructor;
-use App\Models\InstructorDegree;
 use App\Models\User;
+use App\Support\LegacyDegrees;
 use Database\Seeders\ChecklistItemSeeder;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Tests\Feature\Instructor\ProfileTest;
 use Tests\TestCase;
 
@@ -62,6 +65,22 @@ class DegreesTest extends TestCase
         ]]))->assertSessionHasErrors('experience_years');   // bachelor-only needs experience
     }
 
+    public function test_unchecked_master_block_with_invalid_date_saves_fine(): void
+    {
+        // The master block is hidden (not held) client-side, but a stale/invalid value left in its
+        // fields (e.g. from toggling the checkbox back off) must not block the save.
+        $this->actingAs($this->user)->put(route('instructor.profile.update'), ProfileTest::payload([
+            'degrees' => [
+                'bachelor' => ['title' => 'بكالوريوس هندسة كهربائية', 'country' => 'KW', 'obtained_on' => '2012-06-01'],
+                'master' => ['title' => 'قديم', 'country' => 'KW', 'obtained_on' => 'not-a-date'],
+            ],
+            'experience_years' => '12',
+        ]))->assertSessionHasNoErrors();
+
+        $i = $this->user->instructor()->first();
+        $this->assertSame(['bachelor'], $i->degrees->pluck('level')->all());
+    }
+
     public function test_audit_names_flat_degree_keys_only(): void
     {
         $this->actingAs($this->user)->put(route('instructor.profile.update'), ProfileTest::payload());
@@ -75,12 +94,33 @@ class DegreesTest extends TestCase
 
     public function test_migration_copies_old_fields_into_the_highest_degree_row(): void
     {
-        // The data migration ran on an empty table in RefreshDatabase; exercise the copy logic directly.
+        // RefreshDatabase already ran both Task 1 migrations, so the legacy columns are gone;
+        // restore them temporarily (SQLite handles this in-process) to exercise the real copy
+        // path — LegacyDegrees::copy(), the same query-builder code the create-table migration
+        // calls — rather than a model method nothing in the migration actually uses.
         $i = Instructor::factory()->for(User::factory()->instructor())->create();
         $i->degrees()->delete();
-        InstructorDegree::copyFromLegacy($i->id, 'master', 'ماجستير قديم', 'EG', '2016-01-01');
+
+        Schema::table('instructors', function (Blueprint $table) {
+            $table->string('degree_title', 150)->nullable();
+            $table->char('degree_country', 2)->nullable();
+            $table->date('degree_obtained_on')->nullable();
+        });
+
+        DB::table('instructors')->where('id', $i->id)->update([
+            'degree_title' => 'ماجستير قديم',
+            'degree_country' => 'EG',
+            'degree_obtained_on' => '2016-01-01',
+        ]);
+
+        $this->assertSame(1, LegacyDegrees::copy());
+
         $this->assertSame('ماجستير قديم', $i->fresh()->degree('master')->title);
-        $this->assertSame('master', $i->fresh()->highest_degree);
+        $this->assertSame('master', $i->fresh()->highest_degree); // unchanged: copy() never touches instructors
+
+        Schema::table('instructors', function (Blueprint $table) {
+            $table->dropColumn(['degree_title', 'degree_country', 'degree_obtained_on']);
+        });
     }
 
     public function test_pages_list_every_degree(): void
