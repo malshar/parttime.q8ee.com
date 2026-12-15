@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\DB;
 
 class AssignmentService
 {
-    public function assign(Section $section, Application $application, User $admin): Assignment
+    public function assign(Section $section, Application $application, User $admin, ?string $auditDetails = null): Assignment
     {
         if ($application->status !== Application::STATUS_APPROVED) {
             throw new \DomainException(__('app.assignments.not_approved'));
@@ -29,14 +29,14 @@ class AssignmentService
             throw new \DomainException(__('app.assignments.already_assigned'));
         }
 
-        return DB::transaction(function () use ($section, $application, $admin) {
+        return DB::transaction(function () use ($section, $application, $admin, $auditDetails) {
             try {
                 $a = Assignment::create(['application_id' => $application->id, 'section_id' => $section->id, 'created_by' => $admin->id]);
             } catch (UniqueConstraintViolationException) {
                 throw new \DomainException(__('app.assignments.already_assigned'));
             }
             $this->recomputeHours($application);
-            AuditLog::record($admin->id, 'assign_section', $section);
+            AuditLog::record($admin->id, 'assign_section', $section, null, $auditDetails);
 
             return $a;
         });
@@ -84,5 +84,40 @@ class AssignmentService
         }
 
         return $out;
+    }
+
+    /**
+     * Assign every unassigned section whose schedule names exactly one approved instructor of
+     * the term. The schedule is the official report, so a unique exact name match needs no
+     * manual step; anything else stays for the assignments page. With $only, only that
+     * application's sections are assigned (used when it has just been approved).
+     *
+     * @return int number of sections assigned
+     */
+    public function autoAssign(Term $term, User $admin, ?Application $only = null): int
+    {
+        if (! $term->isOpen()) {
+            return 0;
+        }
+        $suggestions = $this->suggestionsFor($term);
+        if ($only !== null) {
+            $suggestions = array_filter($suggestions, fn (int $applicationId) => $applicationId === $only->id);
+        }
+        if ($suggestions === []) {
+            return 0;
+        }
+        $sections = Section::with('term')->findMany(array_keys($suggestions))->keyBy('id');
+        $applications = Application::findMany(array_unique($suggestions))->keyBy('id');
+        $count = 0;
+        foreach ($suggestions as $sectionId => $applicationId) {
+            try {
+                $this->assign($sections[$sectionId], $applications[$applicationId], $admin, 'auto');
+                $count++;
+            } catch (\DomainException) {
+                // Taken or changed in the meantime: left for manual assignment.
+            }
+        }
+
+        return $count;
     }
 }

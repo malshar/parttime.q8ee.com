@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\ImportSectionsRequest;
 use App\Models\Section;
 use App\Models\Term;
+use App\Services\Sections\AssignmentService;
 use App\Services\Sections\JadawilParser;
 use App\Services\Sections\ParsedMeeting;
 use App\Services\Sections\ParsedSection;
@@ -17,7 +18,7 @@ use Illuminate\View\View;
 
 class SectionImportController extends Controller
 {
-    public function __construct(private JadawilParser $parser, private SectionImporter $importer) {}
+    public function __construct(private JadawilParser $parser, private SectionImporter $importer, private AssignmentService $assignments) {}
 
     public function form(): View
     {
@@ -54,7 +55,12 @@ class SectionImportController extends Controller
         }
         session()->forget('sections_import');
         $c = $plan->counts();
+        $assigned = $this->assignments->autoAssign($term, $request->user());
+        $status = __('app.sections.imported', $c);
+        if ($assigned > 0) {
+            $status .= ' '.__('app.sections.auto_assigned', ['count' => $assigned]);
+        }
 
-        return redirect()->route('admin.sections.index')->with('status', __('app.sections.imported', $c));
+        return redirect()->route('admin.sections.index')->with('status', $status);
     }
 }

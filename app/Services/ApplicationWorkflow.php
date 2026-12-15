@@ -20,6 +20,7 @@ use App\Models\Document;
 use App\Models\Instructor;
 use App\Models\Term;
 use App\Models\User;
+use App\Services\Sections\AssignmentService;
 use Illuminate\Mail\Mailable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -535,7 +536,9 @@ class ApplicationWorkflow
             }
             $application->update(['status' => Application::STATUS_APPROVED, 'decided_at' => now(), 'complete_at' => now(),
                 'approval_id' => $approvalId]);
+            $this->fillAssignmentDecision($application);
             AuditLog::record($admin->id, 'approve_continuation', $application);
+            app(AssignmentService::class)->autoAssign($application->term, $admin, $application);
             $this->safeSend($application->instructor->user->email, new ContinuationApproved($application));
 
             return;
@@ -567,6 +570,23 @@ class ApplicationWorkflow
         }
 
         return true;
+    }
+
+    /**
+     * The assignment decision printed on the (خ-3) form is the committee's: fill its number and
+     * date from the year's approval when the application is approved. Values already entered are
+     * kept, and both stay editable on the application page.
+     */
+    private function fillAssignmentDecision(Application $application): void
+    {
+        $approval = $application->approval()->first();
+        if ($approval === null) {
+            return;
+        }
+        $application->update([
+            'assignment_decision_number' => $application->assignment_decision_number ?: $approval->committee_reference,
+            'assignment_decision_date' => $application->assignment_decision_date ?? $approval->committee_met_on,
+        ]);
     }
 
     public function committeeDecision(Application $application, User $admin, string $outcome, string $metOn, string $reference, ?string $note): void
@@ -607,9 +627,13 @@ class ApplicationWorkflow
                     'committee_met_on' => $metOn, 'committee_reference' => $reference, 'note' => $note, 'decided_by' => $admin->id,
                 ]);
                 $application->update(['approval_id' => $approval->id]);
+                $this->fillAssignmentDecision($application);
                 $this->convertToContinuations($application->instructor, $approval);
             }
             AuditLog::record($admin->id, 'committee_decision', $application);
+            if ($approved) {
+                app(AssignmentService::class)->autoAssign($application->term, $admin, $application);
+            }
         });
         $this->safeSend(
             $application->instructor->user->email,

@@ -137,13 +137,13 @@ class AttestationsTest extends TestCase
     public function test_show_page_lists_weeks_and_generated_values(): void
     {
         $a = $this->generated();
-        $a->weeks[0]->update(['theory_minutes' => 60]);
+        $a->weeks[0]->update(['theory_minutes' => 50]);
 
         $r = $this->actingAs($this->admin)->get(route('admin.attestations.show', $a))->assertOk();
 
         $r->assertSee('الشهر الأول/ يونيو');
         $r->assertSee('7-11');
-        $r->assertSee(__('app.attestations.generated_value', ['value' => '2.5']));
+        $r->assertSee(__('app.attestations.generated_value', ['value' => '3']));
         $r->assertSee('name="weeks['.$a->weeks[0]->id.'][theory_hours]"', false);
         $r->assertSee('value="1"', false);
     }
@@ -159,8 +159,8 @@ class AttestationsTest extends TestCase
 
         $w->refresh();
         $this->assertSame(21, $w->student_count);
-        $this->assertSame(80, $w->theory_minutes);
-        $this->assertSame(90, $w->practical_minutes);
+        $this->assertSame(67, $w->theory_minutes);
+        $this->assertSame(75, $w->practical_minutes);
         $this->assertSame(150, $w->generated_theory_minutes);
         $this->assertTrue($w->isEdited());
         $this->assertDatabaseHas('audit_log', ['action' => 'update_attestation', 'subject_id' => $a->id, 'details' => 'practical_minutes,student_count,theory_minutes']);

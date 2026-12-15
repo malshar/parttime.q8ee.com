@@ -234,7 +234,7 @@
                     @csrf
                     <div class="col-auto">
                         <label class="form-label">{{ __('app.review.decision_number') }}</label>
-                        <input name="assignment_decision_number" value="{{ old('assignment_decision_number', $application->assignment_decision_number) }}" class="form-control form-control-sm" maxlength="40" required>
+                        <input name="assignment_decision_number" value="{{ old('assignment_decision_number', $application->assignment_decision_number) }}" class="form-control form-control-sm" maxlength="60" required>
                     </div>
                     <div class="col-auto">
                         <label class="form-label">{{ __('app.review.decision_date') }}</label>

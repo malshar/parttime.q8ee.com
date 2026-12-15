@@ -19,8 +19,8 @@ class SectionModelTest extends TestCase
 
         $this->assertSame(['theory' => 150, 'practical' => 100, 'field' => 0], $section->weeklyMinutesByType());
         $this->assertSame(250, $section->weeklyMinutes());
-        $this->assertSame('2.5', Section::hoursFromMinutes(150));
-        $this->assertSame('4.2', Section::hoursFromMinutes(250));
+        $this->assertSame('3.0', Section::hoursFromMinutes(150));
+        $this->assertSame('5.0', Section::hoursFromMinutes(250));
         $this->assertStringContainsString('محاضرة: الأحد/الثلاثاء 8:00-9:15', $section->meetingSummary());
         $this->assertStringContainsString('مختبر: الاثنين 9:30-11:10', $section->meetingSummary());
     }
@@ -42,10 +42,10 @@ class SectionModelTest extends TestCase
 
     public function test_hours_for_form_trims_decimals(): void
     {
-        $this->assertSame('2', Section::hoursForForm(120));
-        $this->assertSame('2.5', Section::hoursForForm(150));
-        $this->assertSame('1.25', Section::hoursForForm(75));
-        $this->assertSame('1.33', Section::hoursForForm(80));
+        $this->assertSame('2', Section::hoursForForm(100));
+        $this->assertSame('3', Section::hoursForForm(150));
+        $this->assertSame('1.5', Section::hoursForForm(75));
+        $this->assertSame('1.6', Section::hoursForForm(80));
         $this->assertSame('0', Section::hoursForForm(0));
     }
 }

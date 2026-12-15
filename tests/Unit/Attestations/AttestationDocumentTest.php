@@ -79,10 +79,10 @@ class AttestationDocumentTest extends TestCase
         $this->assertStringContainsString('14-18', $xml);
         $this->assertStringContainsString('إجازة رأس السنة الهجرية', $xml);
         $this->assertStringContainsString('<w:br/>', $xml);
-        $this->assertStringContainsString('>10<', $xml);      // weekly_hours 600 min
+        $this->assertStringContainsString('>12<', $xml);      // weekly_hours 600 min
         $this->assertStringContainsString('>36<', $xml);      // sum_students
-        $this->assertStringContainsString('>6<', $xml);       // sum_theory 360 min
-        $this->assertStringContainsString('>12<', $xml);      // sum_practical 720 min
+        $this->assertStringContainsString('>7.2<', $xml);     // sum_theory 360 min
+        $this->assertStringContainsString('>14.4<', $xml);    // sum_practical 720 min
         $this->assertStringContainsString('>18<', $xml);      // sum_total
         $this->assertStringNotContainsString('${', $xml);
         $this->assertSame(1, substr_count($xml, 'استمارة مزاولة فعلية'));
@@ -108,7 +108,7 @@ class AttestationDocumentTest extends TestCase
 
         $this->assertStringContainsString('الإلكترونيات، الآلات الكهربائية', $xml);
         $row = $this->rowXml($xml, '7-11');     // week 1 row of page 1
-        $this->assertSame('4', $this->cellTexts($row)[4]);    // theory 240 min
+        $this->assertSame('4.8', $this->cellTexts($row)[4]);  // theory 240 min
         $this->assertSame('', $this->cellTexts($row)[6]);     // field 0 min prints blank
         $this->assertStringContainsString('<w:t xml:space="preserve"></w:t>', $this->cellsXml($row)[6]);
     }
@@ -372,7 +372,7 @@ class AttestationDocumentTest extends TestCase
         $zip->close();
         $this->assertSame(2, substr_count($xml, 'استمارة مزاولة فعلية'));
         $this->assertSame(1, substr_count($xml, '<w:br w:type="page"/>'));
-        $this->assertStringContainsString('>1.83<', $xml);
+        $this->assertStringContainsString('>2.2<', $xml);
         $this->assertStringNotContainsString('${', $xml);
 
         if (getenv('KH3_WRITE_SAMPLE') === '1') {

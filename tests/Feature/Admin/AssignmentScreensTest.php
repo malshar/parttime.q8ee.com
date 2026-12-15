@@ -50,10 +50,10 @@ class AssignmentScreensTest extends TestCase
         app(AssignmentService::class)->recomputeHours($this->application);
 
         $this->actingAs($this->admin)->get(route('admin.applications.show', $this->application))->assertOk()
-            ->assertSee(__('app.assignments.my_sections'))->assertSee($s->course_code)->assertSee('4.2');
+            ->assertSee(__('app.assignments.my_sections'))->assertSee($s->course_code)->assertSee('5.0');
 
         $this->actingAs($this->application->instructor->user)->get(route('instructor.home'))->assertOk()
-            ->assertSee($s->course_code)->assertSee('4.2')->assertDontSee(__('app.assignments.unassign'));
+            ->assertSee($s->course_code)->assertSee('5.0')->assertDontSee(__('app.assignments.unassign'));
     }
 
     public function test_dashboard_alerts_for_unassigned_approved_and_missing_sections(): void

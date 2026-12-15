@@ -264,6 +264,7 @@ return [
         'preview_delete' => 'Will be deleted: :n',
         'preview_flag' => 'Assigned but missing from the file (kept with a warning): :n',
         'imported' => 'Imported: :insert new, :update updated, :unchanged unchanged, :delete deleted, :flag flagged.',
+        'auto_assigned' => ':count sections were assigned automatically to the approved instructors named in the schedule.',
         'missing_badge' => 'Missing from the last import',
         'course' => 'Course',
         'course_name' => 'Course name',

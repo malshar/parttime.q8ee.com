@@ -2,6 +2,8 @@
 
 namespace Tests\Feature\Admin;
 
+use App\Models\Application;
+use App\Models\Instructor;
 use App\Models\Section;
 use App\Models\Term;
 use App\Models\User;
@@ -54,6 +56,26 @@ class SectionImportTest extends TestCase
         $this->actingAs($this->admin)->post(route('admin.sections.import.confirm'))->assertStatus(419);
     }
 
+    public function test_confirm_assigns_sections_to_the_approved_instructor_named_in_the_schedule(): void
+    {
+        $instructor = Instructor::factory()->for(User::factory()->instructor())->create(['full_name' => 'محمد أحمد علي الفهد']);
+        $application = Application::factory()->approved()->for($this->term)->for($instructor)->create();
+        $csv = "\xEF\xBB\xBF\"رقم المقرر\",\"اسم المقرر\",\"النشاط\",\"من\",\"الى\",\"الأيام\",\"الشعبة\",\"المدرس\"\n"
+            ."\"7220220\",\"الإلكترونيات\",\"محاضرة\",\"8:00\",\"9:15\",\"الأحد\",\"1\",\"محمد أحمد علي الفهد\"\n"
+            ."\"7220221\",\"الدوائر\",\"محاضرة\",\"10:00\",\"11:15\",\"الأحد\",\"1\",\"عضو هيئة تدريس\"\n";
+
+        $this->actingAs($this->admin)->post(route('admin.sections.import.preview'), ['file' => UploadedFile::fake()->createWithContent('t.csv', $csv)])->assertOk();
+        $this->actingAs($this->admin)->post(route('admin.sections.import.confirm'))
+            ->assertRedirect(route('admin.sections.index'))
+            ->assertSessionHas('status', fn (string $status) => str_contains($status, __('app.sections.auto_assigned', ['count' => 1])));
+
+        $mine = $this->term->sections()->where('course_code', '7220220')->firstOrFail();
+        $other = $this->term->sections()->where('course_code', '7220221')->firstOrFail();
+        $this->assertDatabaseHas('assignments', ['section_id' => $mine->id, 'application_id' => $application->id]);
+        $this->assertDatabaseMissing('assignments', ['section_id' => $other->id]);
+        $this->assertSame(75, $application->fresh()->weekly_minutes);
+    }
+
     public function test_rejects_wrong_file_types_and_requires_open_term(): void
     {
         $this->actingAs($this->admin)->post(route('admin.sections.import.preview'), ['file' => UploadedFile::fake()->create('x.pdf', 10, 'application/pdf')])
@@ -68,7 +90,7 @@ class SectionImportTest extends TestCase
     {
         Section::factory()->for($this->term)->withMeetings()->create(['course_code' => '7220220', 'course_name_ar' => 'الإلكترونيات']);
         $r = $this->actingAs($this->admin)->get(route('admin.sections.index'))->assertOk();
-        $r->assertSee('7220220')->assertSee('2.5')->assertSee('1.7')->assertSee('محاضرة: الأحد/الثلاثاء 8:00-9:15');
+        $r->assertSee('7220220')->assertSee('3.0')->assertSee('2.0')->assertSee('محاضرة: الأحد/الثلاثاء 8:00-9:15');
     }
 
     public function test_instructor_gets_403_on_all_section_routes(): void

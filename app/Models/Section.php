@@ -76,15 +76,18 @@ class Section extends Model
         return array_sum($this->weeklyMinutesByType());
     }
 
+    /** One teaching hour is a 50-minute period: 8:00-9:15 is 1.5 hours, 9:30-11:10 is 2 hours. */
+    public const MINUTES_PER_TEACHING_HOUR = 50;
+
     public static function hoursFromMinutes(int $minutes): string
     {
-        return number_format($minutes / 60, 1, '.', '');
+        return number_format($minutes / self::MINUTES_PER_TEACHING_HOUR, 1, '.', '');
     }
 
-    /** Hours as printed on the (خ-3) form: "2", "2.5", "1.25" — never a trailing ".0". */
+    /** Hours as printed on the (خ-3) form: "2", "1.5", "2.4" — never a trailing ".0". */
     public static function hoursForForm(int $minutes): string
     {
-        return rtrim(rtrim(number_format($minutes / 60, 2, '.', ''), '0'), '.');
+        return rtrim(rtrim(number_format($minutes / self::MINUTES_PER_TEACHING_HOUR, 2, '.', ''), '0'), '.');
     }
 
     /** Groups meetings by activity + time: "محاضرة: الأحد/الثلاثاء 8:00-9:15؛ مختبر: الاثنين 9:30-11:10" */

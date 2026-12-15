@@ -43,7 +43,7 @@ class AssignmentTest extends TestCase
         $this->assertDatabaseHas('assignments', ['section_id' => $this->section->id, 'application_id' => $this->application->id, 'created_by' => $this->admin->id]);
         $f = $this->application->fresh();
         $this->assertSame(250, $f->weekly_minutes);
-        $this->assertSame('4.2', $f->weeklyHoursLabel());
+        $this->assertSame('5.0', $f->weeklyHoursLabel());
         $this->assertDatabaseHas('audit_log', ['action' => 'assign_section', 'subject_id' => $this->section->id]);
 
         $this->actingAs($this->admin)->delete(route('admin.assignments.destroy', $this->section))->assertRedirect();

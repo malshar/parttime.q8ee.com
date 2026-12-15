@@ -270,6 +270,7 @@ return [
         'preview_delete' => 'ستحذف: :n',
         'preview_flag' => 'مسندة وغير موجودة في الملف (ستبقى مع تنبيه): :n',
         'imported' => 'تم الاستيراد: :insert جديدة، :update محدثة، :unchanged بدون تغيير، :delete محذوفة، :flag مع تنبيه.',
+        'auto_assigned' => 'أسندت :count شعبة تلقائيا لمن ورد اسمه في الجدول من المنتدبين المعتمدين.',
         'missing_badge' => 'غير موجودة في آخر استيراد',
         'course' => 'المقرر',
         'course_name' => 'اسم المقرر',

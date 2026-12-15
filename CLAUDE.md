@@ -117,7 +117,7 @@
 > (`incomplete` ⇄ `under_review`) → `complete` → committee decision →
 > `approved` / `rejected`, or `withdrawn` at any point before a final
 > decision (an admin can reopen a withdrawn application, which returns it to
-> `draft`). Weekly load is stored as `weekly_minutes` (scheduled contact time
+> `draft`). Weekly load is stored as `weekly_minutes` (scheduled clock time
 > from the imported timetable); hours are derived for display.
 >
 > Real applicant files continue to arrive in `../part-time/` (10 applicants

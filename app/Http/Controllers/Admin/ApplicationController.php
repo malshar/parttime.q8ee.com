@@ -138,7 +138,7 @@ class ApplicationController extends Controller
     {
         $this->authorize('review', $application);
         $data = $request->validate([
-            'assignment_decision_number' => ['required', 'string', 'max:40'],
+            'assignment_decision_number' => ['required', 'string', 'max:60'],
             'assignment_decision_date' => ['required', 'date'],
         ]);
         if ($application->status !== Application::STATUS_APPROVED) {

@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Section;
 use Illuminate\Foundation\Http\FormRequest;
 
 class AttestationUpdateRequest extends FormRequest
@@ -59,9 +60,9 @@ class AttestationUpdateRequest extends FormRequest
             $out[(int) $id] = [
                 'courses_text' => (string) ($w['courses_text'] ?? ''),
                 'student_count' => (int) $w['student_count'],
-                'theory_minutes' => (int) round(((float) $w['theory_hours']) * 60),
-                'practical_minutes' => (int) round(((float) $w['practical_hours']) * 60),
-                'field_minutes' => (int) round(((float) $w['field_hours']) * 60),
+                'theory_minutes' => (int) round(((float) $w['theory_hours']) * Section::MINUTES_PER_TEACHING_HOUR),
+                'practical_minutes' => (int) round(((float) $w['practical_hours']) * Section::MINUTES_PER_TEACHING_HOUR),
+                'field_minutes' => (int) round(((float) $w['field_hours']) * Section::MINUTES_PER_TEACHING_HOUR),
                 'note_ar' => (string) ($w['note_ar'] ?? ''),
             ];
         }
