@@ -114,6 +114,20 @@ class Instructor extends Model
         return $this->employer_sector === 'private';
     }
 
+    /** Kuwaiti by country code, or by a legacy free-text nationality that names Kuwait. */
+    public function isKuwaiti(): bool
+    {
+        $nationality = trim((string) $this->nationality);
+
+        return strtoupper($nationality) === 'KW' || str_contains($nationality, 'كويت');
+    }
+
+    /** The social-insurance (PIFSS) certificate covers Kuwaitis working in the private sector only. */
+    public function needsSocialInsuranceCertificate(): bool
+    {
+        return $this->isPrivateSector() && $this->isKuwaiti();
+    }
+
     public function isBachelorOnly(): bool
     {
         return $this->highest_degree === 'bachelor';

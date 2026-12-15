@@ -81,6 +81,18 @@ class ChecklistResolverTest extends TestCase
         $this->assertTrue(app(ChecklistResolver::class)->for($i)->isRequired('social_insurance'));
     }
 
+    public function test_non_kuwaiti_in_private_sector_is_not_asked_for_social_insurance(): void
+    {
+        $i = Instructor::factory()->privateSector()->for(User::factory()->instructor())->create(['nationality' => 'EG']);
+        $this->assertFalse(app(ChecklistResolver::class)->for($i)->isRequired('social_insurance'));
+    }
+
+    public function test_legacy_text_kuwaiti_in_private_sector_is_asked_for_social_insurance(): void
+    {
+        $i = Instructor::factory()->privateSector()->for(User::factory()->instructor())->create(['nationality' => 'كويتي']);
+        $this->assertTrue(app(ChecklistResolver::class)->for($i)->isRequired('social_insurance'));
+    }
+
     public function test_bachelor_adds_experience_certificate(): void
     {
         $i = Instructor::factory()->bachelor()->for(User::factory()->instructor())->create();

@@ -357,6 +357,14 @@ return [
         'alert_unexported' => ':n attestation(s) generated but not exported for :month.',
         'awaiting_documents' => 'Awaiting documents (no attestation yet)',
     ],
+    'accounts' => [
+        'title' => 'Accounts', 'hint' => 'Accounts registered in the system. An account whose owner never received the activation link by email can be activated here.',
+        'none' => 'No accounts registered yet.',
+        'name' => 'Name', 'email' => 'Email', 'registered_on' => 'Registered on', 'status' => 'Status',
+        'active' => 'Active', 'pending' => 'Awaiting activation',
+        'activate' => 'Activate account', 'activate_confirm' => 'Activate this account without the email link?',
+        'activated' => 'The account of :name is now active.',
+    ],
     'renewals' => [
         'title' => 'Renew approval', 'year' => 'Target academic year', 'candidates' => 'Renewal candidates',
         'no_candidates' => 'There are no part-timers approved last year awaiting renewal.',

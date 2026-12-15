@@ -92,7 +92,7 @@ class ChecklistItem extends Model
     {
         return match ($this->condition) {
             'always' => true,
-            'private_sector' => $i->isPrivateSector(),
+            'private_sector' => $i->needsSocialInsuranceCertificate(),
             'bachelor_only' => $i->isBachelorOnly(),
             'master_or_above' => ! $i->isBachelorOnly(),
             'holds_master' => $i->holds('master'),

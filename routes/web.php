@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\AccountController;
 use App\Http\Controllers\Admin\ApplicationController as AdminApplicationController;
 use App\Http\Controllers\Admin\AssignmentController;
 use App\Http\Controllers\Admin\AttestationController;
@@ -102,6 +103,8 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::post('renewals', [RenewalController::class, 'store'])->name('renewals.store');
     Route::get('renewals/list', [RenewalController::class, 'list'])->name('renewals.list');
     Route::delete('renewals/{approval}', [RenewalController::class, 'destroy'])->name('renewals.destroy');
+    Route::get('accounts', [AccountController::class, 'index'])->name('accounts.index');
+    Route::post('accounts/{user}/activate', [AccountController::class, 'activate'])->name('accounts.activate');
     Route::get('instructors/{instructor}', [AdminInstructorController::class, 'show'])->name('instructors.show');
     Route::get('instructors/{instructor}/academic-bundle', [AdminInstructorController::class, 'bundle'])->name('instructors.bundle');
 });
