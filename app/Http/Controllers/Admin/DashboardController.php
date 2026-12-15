@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Application;
 use App\Models\Attestation;
+use App\Models\ScheduleName;
 use App\Models\Term;
 use App\Services\ApplicationWorkflow;
 use App\Services\Attestations\AttestationService;
@@ -34,6 +35,13 @@ class DashboardController extends Controller
         if ($term) {
             foreach ($term->applications()->where('status', Application::STATUS_APPROVED)->doesntHave('assignments')->with('instructor')->get() as $a) {
                 $alerts->push(['text' => __('app.review.alert_unassigned', ['name' => $a->instructor->full_name]), 'url' => route('admin.assignments.index', ['term' => $term->id])]);
+            }
+            $kinds = ScheduleName::kinds();
+            $unclassified = $term->sections()->whereNotNull('scheduled_instructor')->pluck('scheduled_instructor')
+                ->map(fn ($name) => ScheduleName::keyFor($name))->unique()
+                ->filter(fn ($key) => $key !== '' && ($kinds[$key] ?? null) === null)->count();
+            if ($unclassified > 0) {
+                $alerts->push(['text' => __('app.schedule_names.alert_unclassified', ['n' => $unclassified]), 'url' => route('admin.schedule_names.index')]);
             }
             foreach ($term->sections()->where('missing_since_import', true)->get() as $s) {
                 $alerts->push(['text' => __('app.review.alert_missing_section', ['section' => $s->course_code.' / '.$s->section_number]), 'url' => route('admin.sections.index', ['term' => $term->id])]);

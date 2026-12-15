@@ -19,6 +19,14 @@
         <input type="text" name="instructor" value="{{ $filters['instructor'] ?? '' }}" class="form-control" placeholder="{{ __('app.sections.filter_instructor') }}">
     </div>
     @if ($showUnassigned ?? false)
+        <div class="col-auto">
+            <select name="kind" class="form-select" onchange="this.form.submit()">
+                <option value="">{{ __('app.schedule_names.all_kinds') }}</option>
+                @foreach (['faculty', 'part_time', 'unclassified'] as $k)
+                    <option value="{{ $k }}" @selected(($kind ?? null) === $k)>{{ __('app.schedule_names.'.$k) }}</option>
+                @endforeach
+            </select>
+        </div>
         <div class="col-auto form-check">
             <input type="checkbox" name="unassigned" value="1" id="unassigned" class="form-check-input" @checked(request()->boolean('unassigned')) onchange="this.form.submit()">
             <label for="unassigned" class="form-check-label">{{ __('app.sections.unassigned_only') }}</label>

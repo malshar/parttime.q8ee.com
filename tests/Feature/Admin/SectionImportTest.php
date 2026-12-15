@@ -4,6 +4,7 @@ namespace Tests\Feature\Admin;
 
 use App\Models\Application;
 use App\Models\Instructor;
+use App\Models\ScheduleName;
 use App\Models\Section;
 use App\Models\Term;
 use App\Models\User;
@@ -74,6 +75,9 @@ class SectionImportTest extends TestCase
         $this->assertDatabaseHas('assignments', ['section_id' => $mine->id, 'application_id' => $application->id]);
         $this->assertDatabaseMissing('assignments', ['section_id' => $other->id]);
         $this->assertSame(75, $application->fresh()->weekly_minutes);
+        // Both names are remembered: the applicant as part-time, the other one waits for classification.
+        $this->assertSame('part_time', ScheduleName::where('name', 'محمد أحمد علي الفهد')->value('kind'));
+        $this->assertNull(ScheduleName::where('name', 'عضو هيئة تدريس')->sole()->kind);
     }
 
     public function test_rejects_wrong_file_types_and_requires_open_term(): void

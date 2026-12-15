@@ -366,6 +366,17 @@ return [
         'activate' => 'Activate account', 'activate_confirm' => 'Activate this account without the email link?',
         'activated' => 'The account of :name is now active.',
     ],
+    'schedule_names' => [
+        'title' => 'Instructor classification: faculty and part-time',
+        'nav' => 'Instructor classification',
+        'hint' => 'Every name found in the imported schedules. The classification is saved once and applies to all past and future terms. Faculty sections do not appear on the assignments page.',
+        'none' => 'No names yet. Import the term schedule first.',
+        'name' => 'Name in the schedule', 'sections_now' => 'Sections this term', 'kind' => 'Classification',
+        'faculty' => 'Faculty member', 'part_time' => 'Part-time', 'unclassified' => 'Unclassified',
+        'all_kinds' => 'All classifications',
+        'saved' => 'Classification of :name saved.',
+        'alert_unclassified' => ':n names in the term schedule are not classified yet (faculty or part-time).',
+    ],
     'renewals' => [
         'title' => 'Renew approval', 'year' => 'Target academic year', 'candidates' => 'Renewal candidates',
         'no_candidates' => 'There are no part-timers approved last year awaiting renewal.',

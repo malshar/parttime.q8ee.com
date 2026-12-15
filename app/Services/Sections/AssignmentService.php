@@ -5,6 +5,7 @@ namespace App\Services\Sections;
 use App\Models\Application;
 use App\Models\Assignment;
 use App\Models\AuditLog;
+use App\Models\ScheduleName;
 use App\Models\Section;
 use App\Models\Term;
 use App\Models\User;
@@ -76,7 +77,11 @@ class AssignmentService
             $byName[ArabicNameNormaliser::normalise($app->instructor->full_name)][] = $app->id;
         }
         $out = [];
+        $kinds = ScheduleName::kinds();
         foreach ($term->sections()->doesntHave('assignment')->whereNotNull('scheduled_instructor')->get() as $section) {
+            if ($section->scheduleKind($kinds) === ScheduleName::KIND_FACULTY) {
+                continue;
+            }
             $ids = $byName[ArabicNameNormaliser::normalise($section->scheduled_instructor)] ?? [];
             if (count($ids) === 1) {
                 $out[$section->id] = $ids[0];

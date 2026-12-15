@@ -4,6 +4,7 @@ namespace App\Services\Sections;
 
 use App\Models\Application;
 use App\Models\AuditLog;
+use App\Models\ScheduleName;
 use App\Models\Section;
 use App\Models\Term;
 use App\Models\User;
@@ -78,6 +79,8 @@ class SectionImporter
                     $touchedApplications[$section->assignment->application_id] = true;
                 }
             }
+
+            ScheduleName::record(array_map(fn (ParsedSection $p) => $p->scheduledInstructor, $timetable->sections));
 
             foreach ($plan->delete as $key) {
                 [$code, $num] = explode('|', $key, 2);

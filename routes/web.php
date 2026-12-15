@@ -9,6 +9,7 @@ use App\Http\Controllers\Admin\DocumentController as AdminDocumentController;
 use App\Http\Controllers\Admin\InstructorController as AdminInstructorController;
 use App\Http\Controllers\Admin\ProfileController as AdminProfileController;
 use App\Http\Controllers\Admin\RenewalController;
+use App\Http\Controllers\Admin\ScheduleNameController;
 use App\Http\Controllers\Admin\SectionController;
 use App\Http\Controllers\Admin\SectionImportController;
 use App\Http\Controllers\Admin\TermController;
@@ -103,6 +104,8 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::post('renewals', [RenewalController::class, 'store'])->name('renewals.store');
     Route::get('renewals/list', [RenewalController::class, 'list'])->name('renewals.list');
     Route::delete('renewals/{approval}', [RenewalController::class, 'destroy'])->name('renewals.destroy');
+    Route::get('schedule-names', [ScheduleNameController::class, 'index'])->name('schedule_names.index');
+    Route::put('schedule-names/{scheduleName}', [ScheduleNameController::class, 'update'])->name('schedule_names.update');
     Route::get('accounts', [AccountController::class, 'index'])->name('accounts.index');
     Route::post('accounts/{user}/activate', [AccountController::class, 'activate'])->name('accounts.activate');
     Route::get('instructors/{instructor}', [AdminInstructorController::class, 'show'])->name('instructors.show');

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Application;
+use App\Models\ScheduleName;
 use App\Models\Section;
 use App\Models\Term;
 use App\Services\Sections\AssignmentService;
@@ -23,7 +24,9 @@ class AssignmentController extends Controller
         if (! $term) {
             return view('admin.assignments.index', ['term' => null, 'sections' => collect(), 'approved' => collect(), 'suggestions' => [], 'totals' => collect(), 'filters' => $filters, 'terms' => Term::orderByDesc('teaching_starts_on')->get()]);
         }
-        $sections = $term->sections()->with(['meetings', 'assignment.application.instructor'])->filter($filters)->orderedByReference()->get();
+        $kinds = ScheduleName::kinds();
+        $sections = $term->sections()->with(['meetings', 'assignment.application.instructor'])->filter($filters)->orderedByReference()->get()
+            ->reject(fn (Section $s) => $s->isFacultyOnly($kinds))->values();
         $approved = $term->applications()->where('status', Application::STATUS_APPROVED)->with('instructor')->withCount('assignments')->get()->sortBy(fn ($a) => $a->instructor->full_name);
         $totals = $approved->map(fn ($a) => ['name' => $a->instructor->full_name, 'hours' => $a->weeklyHoursLabel(), 'count' => $a->assignments_count]);
 

@@ -31,6 +31,26 @@ class Section extends Model
         return $this->hasMany(SectionMeeting::class)->orderBy('day_of_week')->orderBy('starts_at');
     }
 
+    /**
+     * Faculty, part-time or null (not classified, or no name in the schedule).
+     *
+     * @param  array<string, ?string>  $kinds  from ScheduleName::kinds()
+     */
+    public function scheduleKind(array $kinds): ?string
+    {
+        return $kinds[ScheduleName::keyFor($this->scheduled_instructor)] ?? null;
+    }
+
+    /**
+     * A faculty member's section is not part of part-timer assignment, unless it was assigned.
+     *
+     * @param  array<string, ?string>  $kinds  from ScheduleName::kinds()
+     */
+    public function isFacultyOnly(array $kinds): bool
+    {
+        return $this->scheduleKind($kinds) === ScheduleName::KIND_FACULTY && ! $this->assignment;
+    }
+
     public function assignment(): HasOne
     {
         return $this->hasOne(Assignment::class);

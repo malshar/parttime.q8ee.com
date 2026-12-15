@@ -44,7 +44,13 @@
                 <td>{{ \App\Models\Section::hoursFromMinutes($hours['theory']) }}</td>
                 <td>{{ \App\Models\Section::hoursFromMinutes($hours['practical']) }}</td>
                 <td>{{ \App\Models\Section::hoursFromMinutes($hours['field']) }}</td>
-                <td>{{ $s->scheduled_instructor }}</td>
+                <td>
+                    {{ $s->scheduled_instructor }}
+                    @if (filled($s->scheduled_instructor))
+                        @php($k = $s->scheduleKind($kinds))
+                        <span class="badge {{ $k === 'faculty' ? 'bg-primary' : ($k === 'part_time' ? 'bg-success' : 'bg-warning text-dark') }}">{{ __('app.schedule_names.'.($k ?? 'unclassified')) }}</span>
+                    @endif
+                </td>
                 <td>{{ $s->assignment?->application->instructor->full_name }}</td>
             </tr>
         @endforeach

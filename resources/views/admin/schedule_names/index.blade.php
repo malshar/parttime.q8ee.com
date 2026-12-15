@@ -1,0 +1,50 @@
+@extends('admin.layout')
+@section('title', __('app.schedule_names.title'))
+@section('content')
+<h1 class="h4 mb-2">{{ __('app.schedule_names.title') }}</h1>
+<p class="text-muted">{{ __('app.schedule_names.hint') }}</p>
+@if ($names->isEmpty())
+    <div class="alert alert-info">{{ __('app.schedule_names.none') }}</div>
+@else
+<div class="table-responsive">
+    <table class="table table-striped align-middle">
+        <thead>
+        <tr>
+            <th>{{ __('app.schedule_names.name') }}</th>
+            <th>{{ __('app.schedule_names.sections_now') }}</th>
+            <th>{{ __('app.schedule_names.kind') }}</th>
+            <th>{{ __('app.common.actions') }}</th>
+        </tr>
+        </thead>
+        <tbody>
+        @foreach ($names as $n)
+            <tr>
+                <td>{{ $n->name }}</td>
+                <td>{{ $counts[$n->name_key] ?? 0 }}</td>
+                <td>
+                    @if ($n->kind === \App\Models\ScheduleName::KIND_FACULTY)
+                        <span class="badge bg-primary">{{ __('app.schedule_names.faculty') }}</span>
+                    @elseif ($n->kind === \App\Models\ScheduleName::KIND_PART_TIME)
+                        <span class="badge bg-success">{{ __('app.schedule_names.part_time') }}</span>
+                    @else
+                        <span class="badge bg-warning text-dark">{{ __('app.schedule_names.unclassified') }}</span>
+                    @endif
+                </td>
+                <td>
+                    <form method="post" action="{{ route('admin.schedule_names.update', $n) }}" class="d-inline-flex gap-1">
+                        @csrf
+                        @method('PUT')
+                        @foreach (\App\Models\ScheduleName::KINDS as $kind)
+                            @if ($n->kind !== $kind)
+                                <button type="submit" name="kind" value="{{ $kind }}" class="btn btn-sm {{ $kind === \App\Models\ScheduleName::KIND_FACULTY ? 'btn-outline-primary' : 'btn-outline-success' }}">{{ __('app.schedule_names.'.$kind) }}</button>
+                            @endif
+                        @endforeach
+                    </form>
+                </td>
+            </tr>
+        @endforeach
+        </tbody>
+    </table>
+</div>
+@endif
+@endsection
