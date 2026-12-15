@@ -13,6 +13,7 @@
             <th>{{ __('app.schedule_names.name') }}</th>
             <th>{{ __('app.schedule_names.sections_now') }}</th>
             <th>{{ __('app.schedule_names.kind') }}</th>
+            <th>{{ __('app.schedule_names.applicant') }}</th>
             <th>{{ __('app.common.actions') }}</th>
         </tr>
         </thead>
@@ -28,6 +29,26 @@
                         <span class="badge bg-success">{{ __('app.schedule_names.part_time') }}</span>
                     @else
                         <span class="badge bg-warning text-dark">{{ __('app.schedule_names.unclassified') }}</span>
+                    @endif
+                </td>
+                <td>
+                    @if ($n->instructor)
+                        <a href="{{ route('admin.instructors.show', $n->instructor) }}">{{ $n->instructor->full_name }}</a>
+                        <form method="post" action="{{ route('admin.schedule_names.unlink', $n) }}" class="d-inline">
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit" class="btn btn-sm btn-link text-danger">{{ __('app.schedule_names.unlink') }}</button>
+                        </form>
+                    @else
+                        @foreach ($candidates[$n->id] as $candidate)
+                            <form method="post" action="{{ route('admin.schedule_names.link', $n) }}" class="mb-1">
+                                @csrf
+                                <input type="hidden" name="instructor_id" value="{{ $candidate->id }}">
+                                <span class="badge bg-info">{{ __('app.schedule_names.suggested') }}</span>
+                                {{ $candidate->full_name }}
+                                <button type="submit" class="btn btn-sm btn-eet">{{ __('app.schedule_names.confirm') }}</button>
+                            </form>
+                        @endforeach
                     @endif
                 </td>
                 <td>

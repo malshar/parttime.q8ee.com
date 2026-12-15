@@ -69,12 +69,23 @@ class AssignmentService
         $application->update(['weekly_minutes' => $minutes]);
     }
 
-    /** @return array<int, int> section_id => application_id (unique name matches on unassigned sections only) */
+    /**
+     * Unassigned sections whose schedule name is an approved instructor of the term: either the
+     * name was confirmed by the admin to be that applicant, or it equals exactly one full name.
+     *
+     * @return array<int, int> section_id => application_id
+     */
     public function suggestionsFor(Term $term): array
     {
         $byName = [];
+        $byInstructor = [];
         foreach ($term->applications()->where('status', Application::STATUS_APPROVED)->with('instructor')->get() as $app) {
             $byName[ArabicNameNormaliser::normalise($app->instructor->full_name)][] = $app->id;
+            $byInstructor[$app->instructor_id] = $app->id;
+        }
+        // A confirmed link wins over the spelling: the admin said who this name is.
+        foreach (ScheduleName::query()->whereNotNull('instructor_id')->get(['name_key', 'instructor_id']) as $linked) {
+            $byName[$linked->name_key] = isset($byInstructor[$linked->instructor_id]) ? [$byInstructor[$linked->instructor_id]] : [];
         }
         $out = [];
         $kinds = ScheduleName::kinds();

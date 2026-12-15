@@ -106,6 +106,8 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::delete('renewals/{approval}', [RenewalController::class, 'destroy'])->name('renewals.destroy');
     Route::get('schedule-names', [ScheduleNameController::class, 'index'])->name('schedule_names.index');
     Route::put('schedule-names/{scheduleName}', [ScheduleNameController::class, 'update'])->name('schedule_names.update');
+    Route::post('schedule-names/{scheduleName}/link', [ScheduleNameController::class, 'link'])->name('schedule_names.link');
+    Route::delete('schedule-names/{scheduleName}/link', [ScheduleNameController::class, 'unlink'])->name('schedule_names.unlink');
     Route::get('accounts', [AccountController::class, 'index'])->name('accounts.index');
     Route::post('accounts/{user}/activate', [AccountController::class, 'activate'])->name('accounts.activate');
     Route::get('instructors/{instructor}', [AdminInstructorController::class, 'show'])->name('instructors.show');

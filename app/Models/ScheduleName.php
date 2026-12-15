@@ -3,7 +3,9 @@
 namespace App\Models;
 
 use App\Support\ArabicNameNormaliser;
+use App\Support\NameMatcher;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * An instructor name as it appears in the imported schedules, classified once as a faculty
@@ -18,7 +20,35 @@ class ScheduleName extends Model
 
     public const KINDS = [self::KIND_FACULTY, self::KIND_PART_TIME];
 
-    protected $fillable = ['name_key', 'name', 'kind'];
+    protected $fillable = ['name_key', 'name', 'kind', 'instructor_id'];
+
+    /** The registered applicant this name was confirmed to be, if any. */
+    public function instructor(): BelongsTo
+    {
+        return $this->belongsTo(Instructor::class);
+    }
+
+    /**
+     * Applicants whose name resembles this one (first and last name agree), for the admin to
+     * confirm. Empty once the name is linked or classified as faculty.
+     *
+     * @param  iterable<Instructor>  $instructors
+     * @return list<Instructor>
+     */
+    public function candidates(iterable $instructors): array
+    {
+        if ($this->instructor_id !== null || $this->kind === self::KIND_FACULTY) {
+            return [];
+        }
+        $out = [];
+        foreach ($instructors as $instructor) {
+            if (NameMatcher::alike($this->name, $instructor->full_name)) {
+                $out[] = $instructor;
+            }
+        }
+
+        return $out;
+    }
 
     public static function keyFor(?string $name): string
     {
@@ -55,11 +85,15 @@ class ScheduleName extends Model
             return;
         }
         $applicants = [];
-        foreach (Instructor::query()->pluck('full_name') as $fullName) {
-            $applicants[self::keyFor($fullName)] = true;
+        foreach (Instructor::query()->pluck('full_name', 'id') as $id => $fullName) {
+            $applicants[self::keyFor($fullName)][] = $id;
         }
         foreach ($new as $key => $name) {
-            self::create(['name_key' => $key, 'name' => $name, 'kind' => isset($applicants[$key]) ? self::KIND_PART_TIME : null]);
+            $ids = $applicants[$key] ?? [];
+            self::create([
+                'name_key' => $key, 'name' => $name, 'kind' => $ids === [] ? null : self::KIND_PART_TIME,
+                'instructor_id' => count($ids) === 1 ? $ids[0] : null,
+            ]);
         }
     }
 }
