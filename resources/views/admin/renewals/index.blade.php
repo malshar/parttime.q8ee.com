@@ -17,6 +17,9 @@
     </div>
 </form>
 
+@if (! $firstTermExists)
+    <div class="alert alert-info">{{ __('app.renewals.not_yet', ['year' => $year]) }}</div>
+@else
 <form method="post" action="{{ route('admin.renewals.store') }}" onsubmit="return confirm(@js(__('app.renewals.record_confirm')))">
     @csrf
     <input type="hidden" name="year" value="{{ $year }}">
@@ -78,6 +81,7 @@
         <button type="submit" class="btn btn-eet">{{ __('app.renewals.record') }}</button>
     @endif
 </form>
+@endif
 
 <h2 class="h6 mt-4">{{ __('app.renewals.recorded_rows') }}</h2>
 @if ($recorded->isEmpty())

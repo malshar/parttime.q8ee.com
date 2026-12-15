@@ -27,6 +27,7 @@ class RenewalController extends Controller
 
         return view('admin.renewals.index', [
             'year' => $year,
+            'firstTermExists' => Term::where('academic_year', $year)->where('type', 'first')->exists(),
             'candidates' => $this->renewals->candidates($year),
             'recorded' => CommitteeApproval::where('academic_year', $year)->with(['instructor', 'applications'])
                 ->orderBy('created_at')->get(),

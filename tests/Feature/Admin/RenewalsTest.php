@@ -172,6 +172,13 @@ class RenewalsTest extends TestCase
         $this->assertNull($complete->complete_at);
     }
 
+    public function test_page_shows_a_notice_instead_of_the_form_until_the_first_term_exists(): void
+    {
+        $this->actingAs(User::factory()->admin()->create())->get(route('admin.renewals.index', ['year' => '2031-2032']))->assertOk()
+            ->assertSee(__('app.renewals.not_yet', ['year' => '2031-2032']))
+            ->assertDontSee(__('app.renewals.record'));
+    }
+
     public function test_record_refused_when_the_first_term_is_closed(): void
     {
         $this->nextFirst->update(['status' => Term::STATUS_CLOSED]);

@@ -381,6 +381,7 @@ return [
         'title' => 'Renew approval', 'year' => 'Target academic year', 'candidates' => 'Renewal candidates',
         'no_candidates' => 'There are no part-timers approved last year awaiting renewal.',
         'no_recorded' => 'No decision has been recorded for this year yet.',
+        'not_yet' => 'An approval covers a full academic year, and renewal is recorded once at the start of each year. The renewal for :year is recorded after its first term is added; nothing is needed now.',
         'outcome' => 'Committee decision', 'outcomes' => ['renewed' => 'Renewed', 'not_renewed' => 'Not renewed'],
         'note' => 'Note', 'note_hint' => 'This note is sent to the part-timer if they are not renewed.',
         'last_term' => 'Last term', 'record' => 'Record committee decision',
