@@ -8,8 +8,8 @@
     <p style="color:#6c757d; font-size:.9em;">{{ __('app.mail.automated', [], 'ar') }}</p>
     <hr style="border:none; border-top:1px solid #e3e8ef; margin:20px 0;">
     <div style="color:#6c757d; font-size:.85em;">
-        <div>{{ __('app.dept_name', [], 'ar') }} — {{ __('app.college_name', [], 'ar') }}</div>
-        <div style="direction:ltr; text-align:left; margin-top:4px;">{{ __('app.dept_name', [], 'en') }} — {{ __('app.college_name', [], 'en') }}</div>
+        <div>{{ __('app.dept_name', [], 'ar') }}</div>
+        <div style="direction:ltr; text-align:left; margin-top:4px;">{{ __('app.dept_name', [], 'en') }}</div>
     </div>
 </div>
 </body>
