@@ -48,6 +48,11 @@
                 <input type="hidden" name="month" value="{{ $month['index'] }}">
                 <button type="submit" class="btn btn-eet">{{ __('app.attestations.generate_missing') }}</button>
             </form>
+            <form method="post" action="{{ route('admin.attestations.regenerate_term') }}" onsubmit="return confirm(@js(__('app.attestations.regenerate_term_confirm')))">
+                @csrf
+                <input type="hidden" name="term" value="{{ $term->id }}">
+                <button type="submit" class="btn btn-outline-danger">{{ __('app.attestations.regenerate_term') }}</button>
+            </form>
         @endif
         <a class="btn btn-outline-secondary @if (($existingCount ?? 0) === 0) disabled @endif" href="{{ route('admin.attestations.combined', ['term' => $term->id, 'month' => $month['index']]) }}">{{ __('app.attestations.combined_pdf') }}</a>
     </div>

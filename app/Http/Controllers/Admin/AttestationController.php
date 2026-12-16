@@ -170,6 +170,23 @@ class AttestationController extends Controller
         return response()->download($file, "kh3-{$term->id}-{$month['year']}-{$month['month']}.pdf", ['Content-Type' => 'application/pdf'])->deleteFileAfterSend(true);
     }
 
+    public function regenerateTerm(Request $request): RedirectResponse
+    {
+        $this->authorize('generate', Attestation::class);
+        $data = $request->validate(['term' => ['required', 'integer', 'exists:terms,id']]);
+        try {
+            $result = $this->service->regenerateTerm(Term::findOrFail($data['term']), $request->user());
+        } catch (\DomainException $e) {
+            return back()->withErrors(['attestation' => $e->getMessage()]);
+        }
+        $status = __('app.attestations.regenerated_all', ['n' => $result['months']]);
+        if ($result['skipped'] > 0) {
+            $status .= ' '.__('app.attestations.regenerate_skipped', ['n' => $result['skipped']]);
+        }
+
+        return back()->with('status', $status);
+    }
+
     public function regenerateAllMonths(Request $request, Application $application): RedirectResponse
     {
         $this->authorize('generate', Attestation::class);

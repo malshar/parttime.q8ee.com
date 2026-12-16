@@ -206,6 +206,32 @@ class AttestationExportTest extends TestCase
         $this->assertSame(1, AuditLog::where('action', 'unlock_attestation')->count());
     }
 
+    public function test_regenerate_term_rebuilds_every_instructor_and_skips_those_without_sections(): void
+    {
+        $second = Application::factory()->approved()->for($this->term)->for(Instructor::factory()->for(User::factory()->instructor())->create(['full_name' => 'بدر ناصر']))->create();
+        $assignment = Assignment::factory()->for($second)->for(Section::factory()->for($this->term)->withMeetings()->create())->create();
+        $b = app(AttestationGenerator::class)->generate($second, 2026, 6, $this->admin);
+        $third = Application::factory()->approved()->for($this->term)->for(Instructor::factory()->for(User::factory()->instructor())->create(['full_name' => 'سعد فهد']))->create();
+        $gone = Assignment::factory()->for($third)->for(Section::factory()->for($this->term)->withMeetings()->create())->create();
+        $c = app(AttestationGenerator::class)->generate($third, 2026, 6, $this->admin);
+        $gone->delete();
+        foreach ([$this->a, $b, $c] as $x) {
+            $x->update(['status' => Attestation::STATUS_EXPORTED, 'exported_at' => now(), 'student_total' => 999]);
+        }
+
+        $this->actingAs($this->admin)->post(route('admin.attestations.regenerate_term'), ['term' => $this->term->id])
+            ->assertRedirect()->assertSessionHas('status');
+
+        $this->assertNotSame(999, (int) $this->a->fresh()->student_total);
+        $this->assertNotSame(999, (int) $b->fresh()->student_total);
+        $this->assertSame(999, (int) $c->fresh()->student_total);
+        $this->assertSame(Attestation::STATUS_EXPORTED, $c->fresh()->status);
+        $this->assertNotNull($assignment->fresh());
+
+        $this->actingAs(User::factory()->instructor()->create(['email_verified_at' => now()]))
+            ->post(route('admin.attestations.regenerate_term'), ['term' => $this->term->id])->assertForbidden();
+    }
+
     public function test_regenerate_all_months_is_refused_on_a_closed_term_and_for_instructors(): void
     {
         $this->actingAs(User::factory()->instructor()->create(['email_verified_at' => now()]))

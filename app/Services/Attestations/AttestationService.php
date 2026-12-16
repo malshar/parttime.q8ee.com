@@ -107,6 +107,33 @@ final class AttestationService
     }
 
     /**
+     * Regenerates every generated month of every instructor in the term. An instructor whose
+     * sections were all removed is left as is and counted as skipped.
+     *
+     * @return array{months:int, skipped:int}
+     */
+    public function regenerateTerm(Term $term, User $by): array
+    {
+        if (! $term->isOpen()) {
+            throw new DomainException(__('app.attestations.term_closed'));
+        }
+
+        return DB::transaction(function () use ($term, $by) {
+            $out = ['months' => 0, 'skipped' => 0];
+            foreach (Application::where('term_id', $term->id)->whereHas('attestations')->get() as $application) {
+                if ($application->assignments()->doesntExist()) {
+                    $out['skipped']++;
+
+                    continue;
+                }
+                $out['months'] += $this->regenerateAll($application, $by);
+            }
+
+            return $out;
+        });
+    }
+
+    /**
      * Regenerates every month already generated for the application, from the current schedule.
      * Exported months are unlocked first. Manual edits on those months are lost.
      */
