@@ -209,10 +209,44 @@ final class AttestationService
             $changed = array_values(array_unique($changed));
             sort($changed);
             if ($changed !== []) {
+                // the instructor must not download a file that differs from the one approved
+                $attestation->update(['approved_at' => null, 'approved_by' => null]);
                 AuditLog::record($by->id, 'update_attestation', $attestation, null, implode(',', $changed));
             }
 
             return $changed;
+        });
+    }
+
+    public function approve(Attestation $attestation, User $by): void
+    {
+        if ($attestation->isApproved()) {
+            return;
+        }
+        $attestation->update(['approved_at' => now(), 'approved_by' => $by->id]);
+        AuditLog::record($by->id, 'approve_attestation', $attestation);
+    }
+
+    public function withdrawApproval(Attestation $attestation, User $by): void
+    {
+        if (! $attestation->isApproved()) {
+            return;
+        }
+        $attestation->update(['approved_at' => null, 'approved_by' => null]);
+        AuditLog::record($by->id, 'unapprove_attestation', $attestation);
+    }
+
+    /** Approves every attestation of the month that is not approved yet. */
+    public function approveMonth(Term $term, int $year, int $month, User $by): int
+    {
+        return DB::transaction(function () use ($term, $year, $month, $by) {
+            $n = 0;
+            foreach ($this->monthAttestations($term, $year, $month)->whereNull('approved_at')->get() as $attestation) {
+                $this->approve($attestation, $by);
+                $n++;
+            }
+
+            return $n;
         });
     }
 

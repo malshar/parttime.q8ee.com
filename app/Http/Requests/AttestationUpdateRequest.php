@@ -9,7 +9,13 @@ class AttestationUpdateRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->isAdmin() ?? false;
+        $user = $this->user();
+        if (! $user) {
+            return false;
+        }
+
+        // an admin, or the instructor the attestation belongs to while it awaits approval
+        return $user->isAdmin() || $user->can('editOwn', $this->route('attestation'));
     }
 
     public function rules(): array

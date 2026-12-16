@@ -170,6 +170,34 @@ class AttestationController extends Controller
         return response()->download($file, "kh3-{$term->id}-{$month['year']}-{$month['month']}.pdf", ['Content-Type' => 'application/pdf'])->deleteFileAfterSend(true);
     }
 
+    public function approve(Request $request, Attestation $attestation): RedirectResponse
+    {
+        $this->authorize('update', $attestation);
+        $this->service->approve($attestation, $request->user());
+
+        return back()->with('status', __('app.attestations.approved'));
+    }
+
+    public function unapprove(Request $request, Attestation $attestation): RedirectResponse
+    {
+        $this->authorize('update', $attestation);
+        $this->service->withdrawApproval($attestation, $request->user());
+
+        return back()->with('status', __('app.attestations.unapproved'));
+    }
+
+    public function approveMonth(Request $request): RedirectResponse
+    {
+        $this->authorize('generate', Attestation::class);
+        $data = $request->validate(['term' => ['required', 'integer', 'exists:terms,id'], 'month' => ['required', 'integer', 'min:1', 'max:12']]);
+        $term = Term::findOrFail($data['term']);
+        $month = $this->service->resolveMonth($term, (int) $data['month']);
+        abort_if($month === null, 404);
+        $n = $this->service->approveMonth($term, $month['year'], $month['month'], $request->user());
+
+        return back()->with('status', __('app.attestations.approved_count', ['n' => $n]));
+    }
+
     public function regenerateTerm(Request $request): RedirectResponse
     {
         $this->authorize('generate', Attestation::class);

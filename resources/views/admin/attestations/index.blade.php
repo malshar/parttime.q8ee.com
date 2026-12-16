@@ -48,6 +48,12 @@
                 <input type="hidden" name="month" value="{{ $month['index'] }}">
                 <button type="submit" class="btn btn-eet">{{ __('app.attestations.generate_missing') }}</button>
             </form>
+            <form method="post" action="{{ route('admin.attestations.approve_month') }}">
+                @csrf
+                <input type="hidden" name="term" value="{{ $term->id }}">
+                <input type="hidden" name="month" value="{{ $month['index'] }}">
+                <button type="submit" class="btn btn-outline-success" @disabled(($existingCount ?? 0) === 0)>{{ __('app.attestations.approve_month') }}</button>
+            </form>
             <form method="post" action="{{ route('admin.attestations.regenerate_term') }}" onsubmit="return confirm(@js(__('app.attestations.regenerate_term_confirm')))">
                 @csrf
                 <input type="hidden" name="term" value="{{ $term->id }}">
@@ -83,12 +89,22 @@
                         @else
                             <span class="badge bg-warning text-dark">{{ __('app.attestations.status_generated') }}</span>
                         @endif
+                        @if ($a?->instructor_edited_at)
+                            <span class="badge bg-info text-dark">{{ __('app.attestations.edited_by_instructor') }}</span>
+                        @endif
+                        @if ($a?->isApproved())
+                            <span class="badge bg-primary">{{ __('app.attestations.status_approved') }}</span>
+                        @endif
                     </td>
                     <td>{{ $a?->generated_at?->format('Y-m-d') }}</td>
                     <td>{{ $a?->exported_at?->format('Y-m-d') }}</td>
                     <td>
                         @if ($a)
                             <a class="btn btn-sm btn-outline-secondary" href="{{ route('admin.attestations.show', $a) }}">{{ __('app.attestations.open') }}</a>
+                            <form method="post" class="d-inline" action="{{ route($a->isApproved() ? 'admin.attestations.unapprove' : 'admin.attestations.approve', $a) }}">
+                                @csrf
+                                <button type="submit" class="btn btn-sm {{ $a->isApproved() ? 'btn-outline-warning' : 'btn-outline-success' }}">{{ __($a->isApproved() ? 'app.attestations.unapprove' : 'app.attestations.approve') }}</button>
+                            </form>
                             <a class="btn btn-sm btn-outline-secondary" href="{{ route('admin.attestations.download', [$a, 'format' => 'docx']) }}">{{ __('app.attestations.word') }}</a>
                             <a class="btn btn-sm btn-outline-secondary" href="{{ route('admin.attestations.download', [$a, 'format' => 'pdf']) }}">{{ __('app.attestations.pdf') }}</a>
                         @endif

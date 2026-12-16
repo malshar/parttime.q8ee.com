@@ -17,11 +17,11 @@ class Attestation extends Model
 
     public const STATUS_EXPORTED = 'exported';
 
-    protected $fillable = ['application_id', 'year', 'month', 'status', 'generated_at', 'generated_by', 'exported_at', 'admin_note', 'student_total', 'generated_student_total'];
+    protected $fillable = ['application_id', 'year', 'month', 'status', 'generated_at', 'generated_by', 'exported_at', 'admin_note', 'student_total', 'generated_student_total', 'approved_at', 'approved_by', 'instructor_edited_at'];
 
     protected function casts(): array
     {
-        return ['generated_at' => 'datetime', 'exported_at' => 'datetime'];
+        return ['generated_at' => 'datetime', 'exported_at' => 'datetime', 'approved_at' => 'datetime', 'instructor_edited_at' => 'datetime'];
     }
 
     public function application(): BelongsTo
@@ -37,6 +37,12 @@ class Attestation extends Model
     public function weeks(): HasMany
     {
         return $this->hasMany(AttestationWeek::class)->orderBy('week_number');
+    }
+
+    /** The instructor edits until approval; after it they can only download. Any later change withdraws the approval. */
+    public function isApproved(): bool
+    {
+        return $this->approved_at !== null;
     }
 
     public function isExported(): bool

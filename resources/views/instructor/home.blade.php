@@ -71,6 +71,43 @@
         </div>
     @endif
 
+    @if ($attestations->isNotEmpty())
+        <h2 class="h6 mt-4">{{ __('app.attestations.my_title') }}</h2>
+        <div class="table-responsive">
+            <table class="table table-striped align-middle">
+                <thead>
+                <tr>
+                    <th>{{ __('app.terms.title') }}</th>
+                    <th>{{ __('app.attestations.month') }}</th>
+                    <th>{{ __('app.attestations.status') }}</th>
+                    <th>{{ __('app.common.actions') }}</th>
+                </tr>
+                </thead>
+                <tbody>
+                @foreach ($attestations as $attestation)
+                    <tr>
+                        <td>{{ $attestation->application->term->label() }}</td>
+                        <td>{{ $attestation->monthTitle() }}</td>
+                        <td>
+                            @if ($attestation->isApproved())
+                                <span class="badge bg-success">{{ __('app.attestations.status_approved') }}</span>
+                            @else
+                                <span class="badge bg-warning text-dark">{{ __('app.attestations.status_pending_approval') }}</span>
+                            @endif
+                        </td>
+                        <td>
+                            <a href="{{ route('instructor.attestations.show', $attestation) }}" class="btn btn-outline-secondary btn-sm">{{ __($attestation->isApproved() ? 'app.attestations.open' : 'app.attestations.review_edit') }}</a>
+                            @if ($attestation->isApproved())
+                                <a href="{{ route('instructor.attestations.download', $attestation) }}" class="btn btn-outline-secondary btn-sm">{{ __('app.attestations.download_pdf') }}</a>
+                            @endif
+                        </td>
+                    </tr>
+                @endforeach
+                </tbody>
+            </table>
+        </div>
+    @endif
+
     @if ($past->isNotEmpty())
         <h2 class="h6 mt-4">{{ __('app.applications.past') }}</h2>
         <div class="table-responsive">

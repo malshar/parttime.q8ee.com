@@ -6,6 +6,7 @@ use App\Exceptions\TermClosedException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ExemptionRequest;
 use App\Models\Application;
+use App\Models\Attestation;
 use App\Models\ChecklistItem;
 use App\Models\Term;
 use App\Services\ApplicationWorkflow;
@@ -30,7 +31,10 @@ class ApplicationController extends Controller
         $assigned = $current?->sections()->with('meetings')->get() ?? collect();
         $nextIsContinuation = $term && ! $current && $instructor->hasApprovalFor($term->academic_year);
 
-        return view('instructor.home', compact('instructor', 'term', 'current', 'past', 'assigned', 'nextIsContinuation'));
+        $attestations = Attestation::whereHas('application', fn ($q) => $q->where('instructor_id', $instructor->id))
+            ->with('application.term')->orderByDesc('year')->orderByDesc('month')->get();
+
+        return view('instructor.home', compact('instructor', 'term', 'current', 'past', 'assigned', 'nextIsContinuation', 'attestations'));
     }
 
     public function start(Request $request): RedirectResponse

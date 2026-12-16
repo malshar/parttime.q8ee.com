@@ -48,7 +48,7 @@ final class AttestationGenerator
 
         return DB::transaction(function () use ($application, $year, $month, $by, $existing, $rows, $studentTotal) {
             $attestation = $existing ?? new Attestation(['application_id' => $application->id, 'year' => $year, 'month' => $month]);
-            $attestation->fill(['status' => Attestation::STATUS_GENERATED, 'generated_at' => now(), 'generated_by' => $by?->id, 'exported_at' => null,
+            $attestation->fill(['status' => Attestation::STATUS_GENERATED, 'generated_at' => now(), 'generated_by' => $by?->id, 'exported_at' => null, 'approved_at' => null, 'approved_by' => null, 'instructor_edited_at' => null,
                 'student_total' => $studentTotal, 'generated_student_total' => $studentTotal])->save();
             $attestation->weeks()->delete();
             foreach ($rows as $row) {

@@ -19,6 +19,7 @@ use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\Auth\VerificationController;
 use App\Http\Controllers\FormController;
 use App\Http\Controllers\Instructor\ApplicationController as InstructorApplicationController;
+use App\Http\Controllers\Instructor\AttestationController as InstructorAttestationController;
 use App\Http\Controllers\Instructor\DocumentController as InstructorDocumentController;
 use App\Http\Controllers\Instructor\ProfileController;
 use Illuminate\Support\Facades\Route;
@@ -57,6 +58,9 @@ Route::middleware(['auth', 'verified', 'role:instructor'])->prefix('my')->name('
     Route::post('applications/{application}/documents/{item:code}', [InstructorDocumentController::class, 'store'])->name('documents.store')->withoutScopedBindings();
     Route::get('documents/{document}', [InstructorDocumentController::class, 'download'])->name('documents.download');
     Route::post('applications/{application}/exemptions/{item:code}', [InstructorApplicationController::class, 'requestExemption'])->name('exemptions.store')->withoutScopedBindings();
+    Route::get('attestations/{attestation}', [InstructorAttestationController::class, 'show'])->name('attestations.show');
+    Route::put('attestations/{attestation}', [InstructorAttestationController::class, 'update'])->name('attestations.update');
+    Route::get('attestations/{attestation}/pdf', [InstructorAttestationController::class, 'download'])->middleware('throttle:20,1')->name('attestations.download');
 });
 
 // Admin area.
@@ -95,6 +99,7 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::get('attestations', [AttestationController::class, 'index'])->name('attestations.index');
     Route::post('attestations/generate', [AttestationController::class, 'generate'])->name('attestations.generate');
     Route::get('attestations/combined', [AttestationController::class, 'combined'])->name('attestations.combined');
+    Route::post('attestations/approve-month', [AttestationController::class, 'approveMonth'])->name('attestations.approve_month');
     Route::post('attestations/regenerate-term', [AttestationController::class, 'regenerateTerm'])->name('attestations.regenerate_term');
     Route::post('attestations/applications/{application}/regenerate-all', [AttestationController::class, 'regenerateAllMonths'])->name('attestations.regenerate_all');
     Route::get('attestations/applications/{application}/all-months', [AttestationController::class, 'allMonths'])->name('attestations.all_months');
@@ -102,6 +107,8 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::get('attestations/{attestation}', [AttestationController::class, 'show'])->name('attestations.show');
     Route::put('attestations/{attestation}', [AttestationController::class, 'update'])->name('attestations.update');
     Route::post('attestations/{attestation}/regenerate', [AttestationController::class, 'regenerate'])->name('attestations.regenerate');
+    Route::post('attestations/{attestation}/approve', [AttestationController::class, 'approve'])->name('attestations.approve');
+    Route::post('attestations/{attestation}/unapprove', [AttestationController::class, 'unapprove'])->name('attestations.unapprove');
     Route::post('attestations/{attestation}/unlock', [AttestationController::class, 'unlock'])->name('attestations.unlock');
     Route::get('renewals', [RenewalController::class, 'index'])->name('renewals.index');
     Route::post('renewals', [RenewalController::class, 'store'])->name('renewals.store');
