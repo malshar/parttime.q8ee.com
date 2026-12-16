@@ -109,6 +109,14 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::post('schedule-names/{scheduleName}/link', [ScheduleNameController::class, 'link'])->name('schedule_names.link');
     Route::delete('schedule-names/{scheduleName}/link', [ScheduleNameController::class, 'unlink'])->name('schedule_names.unlink');
     Route::get('accounts', [AccountController::class, 'index'])->name('accounts.index');
+    Route::get('accounts/create', [AccountController::class, 'create'])->name('accounts.create');
+    Route::post('accounts', [AccountController::class, 'store'])->name('accounts.store');
+    Route::get('accounts/{user}/edit', [AccountController::class, 'edit'])->name('accounts.edit');
+    Route::put('accounts/{user}', [AccountController::class, 'update'])->name('accounts.update');
+    Route::delete('accounts/{user}', [AccountController::class, 'destroy'])->name('accounts.destroy');
+    Route::post('accounts/{user}/password-link', [AccountController::class, 'passwordLink'])->middleware('throttle:12,1')->name('accounts.password_link');
+    Route::post('accounts/{user}/disable', [AccountController::class, 'disable'])->name('accounts.disable');
+    Route::post('accounts/{user}/enable', [AccountController::class, 'enable'])->name('accounts.enable');
     Route::post('accounts/{user}/activate', [AccountController::class, 'activate'])->name('accounts.activate');
     Route::get('instructors/{instructor}', [AdminInstructorController::class, 'show'])->name('instructors.show');
     Route::get('instructors/{instructor}/academic-bundle', [AdminInstructorController::class, 'bundle'])->name('instructors.bundle');

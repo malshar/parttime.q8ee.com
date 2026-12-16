@@ -23,6 +23,11 @@ class LoginController extends Controller
             throw ValidationException::withMessages(['email' => __('auth.failed')]);
         }
 
+        if ($request->user()->isDisabled()) {
+            Auth::logout();
+            throw ValidationException::withMessages(['email' => __('app.accounts.disabled_login')]);
+        }
+
         $request->session()->regenerate();
         $user = $request->user();
 

@@ -24,7 +24,7 @@ class User extends Authenticatable implements MustVerifyEmail
 
     protected function casts(): array
     {
-        return ['email_verified_at' => 'datetime', 'password' => 'hashed'];
+        return ['email_verified_at' => 'datetime', 'disabled_at' => 'datetime', 'password' => 'hashed'];
     }
 
     public function isAdmin(): bool
@@ -35,6 +35,23 @@ class User extends Authenticatable implements MustVerifyEmail
     public function isInstructor(): bool
     {
         return $this->role === self::ROLE_INSTRUCTOR;
+    }
+
+    public function isDisabled(): bool
+    {
+        return $this->disabled_at !== null;
+    }
+
+    /**
+     * An account may be deleted only while nothing official hangs on it: an instructor with a
+     * submitted application or a committee approval keeps the file and can only be disabled.
+     */
+    public function hasOfficialRecord(): bool
+    {
+        $instructor = $this->instructor;
+
+        return $instructor !== null && ($instructor->approvals()->exists()
+            || $instructor->applications()->where('status', '!=', Application::STATUS_DRAFT)->exists());
     }
 
     public function instructor(): HasOne
