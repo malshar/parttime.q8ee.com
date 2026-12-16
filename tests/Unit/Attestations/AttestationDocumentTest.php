@@ -88,8 +88,8 @@ class AttestationDocumentTest extends TestCase
         $this->assertSame(1, substr_count($xml, 'استمارة مزاولة فعلية'));
         $this->assertSame(0, substr_count($xml, '<w:pageBreakBefore/>'));
         $this->assertSame(0, substr_count($xml, '<w:br w:type="page"/>'));   // single page: the block's trailing break is stripped
-        // twelve civil-ID boxes, in order, each its own cell
-        $this->assertMatchesRegularExpression('~'.implode('.*?', array_map(fn ($d) => preg_quote("<w:t xml:space=\"preserve\">$d</w:t>", '~'), str_split('290010112345'))).'~s', $xml);
+        // twelve civil-ID boxes, each its own cell; the XML runs right to left, so the digits come reversed
+        $this->assertMatchesRegularExpression('~'.implode('.*?', array_map(fn ($d) => preg_quote("<w:t xml:space=\"preserve\">$d</w:t>", '~'), str_split(strrev('290010112345')))).'~s', $xml);
         $this->assertStringContainsString('الدوائر الكهربائية', $xml);
         $this->assertStringContainsString('الرسم الهندسي', $xml);
     }
@@ -240,6 +240,16 @@ class AttestationDocumentTest extends TestCase
         preg_match('~<w:p\b(?:(?!<w:p\b).)*?رئيس القسم.*?</w:p>~s', $footer, $p);
         $this->assertSame(1, substr_count($p[0], '<w:r>') + substr_count($p[0], '<w:r '));
         $this->assertGreaterThanOrEqual(3, substr_count($p[0], '<w:tab/>'));
+    }
+
+    public function test_civil_id_reads_left_to_right_in_the_right_to_left_boxes(): void
+    {
+        $xml = $this->documentXml(app(AttestationDocument::class)->docx($this->attestation('أحمد سالم', '290010112345')));
+
+        preg_match('~<w:tr\b(?:(?!<w:tr\b).)*?رقم البطاقة المدنية.*?</w:tr>~s', $xml, $row);
+        $cells = $this->cellTexts($row[0]);
+        // XML order runs right to left on the page: the label, then the rightmost box first
+        $this->assertSame('543211010092', implode('', array_slice($cells, 1)));
     }
 
     public function test_schedule_table_rows_use_nine_point_font_and_fixed_widths(): void

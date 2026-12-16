@@ -98,8 +98,10 @@ final class AttestationDocument
             'month_title' => $a->monthTitle(),
         ];
         $digits = str_split(str_pad(preg_replace('/\D/', '', (string) $i->civil_id), 12, ' ', STR_PAD_RIGHT));
+        // The boxes sit in a right-to-left table, so box 1 is the rightmost. The number is read
+        // left to right like any number: its first digit goes in the leftmost box, box 12.
         for ($n = 1; $n <= 12; $n++) {
-            $v['cid'.$n] = trim($digits[$n - 1]);
+            $v['cid'.$n] = trim($digits[12 - $n]);
         }
 
         return $this->suffixed($v, $suffix);
