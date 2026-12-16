@@ -15,6 +15,8 @@ class NameMatcher
     public static function words(?string $name): array
     {
         $normalised = ArabicNameNormaliser::normalise($name);
+        // the hamza is written or dropped freely: أحمد/احمد are already one, so are مؤمن/مومن and فائز/فايز
+        $normalised = str_replace(['ؤ', 'ئ', 'ء'], ['و', 'ي', ''], $normalised);
         $normalised = preg_replace('/\bعبد\s+/u', 'عبد', $normalised);
         $normalised = preg_replace('/\bابو\s+/u', 'ابو', $normalised);
         $words = array_values(array_filter(preg_split('/[\s\/]+/u', $normalised), fn ($word) => $word !== '' && ! in_array($word, self::TITLES, true)));
@@ -30,7 +32,41 @@ class NameMatcher
             return false;
         }
 
-        return ($x[0] === $y[0] && self::family(end($x)) === self::family(end($y))) || self::leading($x, $y);
+        if ($x[0] === $y[0] && self::family(end($x)) === self::family(end($y))) {
+            return true;
+        }
+
+        return self::leading($x, $y) || self::misspelt($x, $y);
+    }
+
+    /**
+     * The schedule sometimes misspells a family name by one letter ("قسوع" for "قشوع"). The names
+     * still agree when the first name and the father's name are the same and the family names
+     * differ by a single letter.
+     *
+     * @param  list<string>  $x
+     * @param  list<string>  $y
+     */
+    private static function misspelt(array $x, array $y): bool
+    {
+        if (count($x) < 3 || count($y) < 3 || $x[0] !== $y[0] || $x[1] !== $y[1]) {
+            return false;
+        }
+        $a = mb_str_split(self::family(end($x)));
+        $b = mb_str_split(self::family(end($y)));
+        if (min(count($a), count($b)) < 4 || abs(count($a) - count($b)) > 1) {
+            return false;
+        }
+        while ($a !== [] && $b !== [] && $a[0] === $b[0]) {
+            array_shift($a);
+            array_shift($b);
+        }
+        while ($a !== [] && $b !== [] && end($a) === end($b)) {
+            array_pop($a);
+            array_pop($b);
+        }
+
+        return count($a) <= 1 && count($b) <= 1;
     }
 
     /**

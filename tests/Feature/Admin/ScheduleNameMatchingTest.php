@@ -52,6 +52,14 @@ class ScheduleNameMatchingTest extends TestCase
         $this->assertFalse(NameMatcher::alike('أحمد الفهد', 'محمد أحمد علي الفهد'));
         $this->assertFalse(NameMatcher::alike('محمد العلي', 'محمد أحمد علي الفهد'));
         $this->assertFalse(NameMatcher::alike('محمد', 'محمد أحمد علي الفهد'));
+        // the hamza does not matter, in any of its forms
+        $this->assertTrue(NameMatcher::alike('عادل محمد أحمد مصطفى', 'عادل محمد احمد'));
+        $this->assertTrue(NameMatcher::alike('مؤمن فائز العنزي', 'مومن فايز العنزي'));
+        $this->assertTrue(NameMatcher::alike('علاء سالم الفهد', 'علا سالم الفهد'));
+        // one wrong letter in the family name, with first and father's names agreeing
+        $this->assertTrue(NameMatcher::alike('وسام زياد عبدالرحيم قسوع', 'وسام زياد قشوع'));
+        $this->assertFalse(NameMatcher::alike('وسام خالد عبدالرحيم قسوع', 'وسام زياد قشوع'));
+        $this->assertFalse(NameMatcher::alike('وسام زياد عبدالرحيم العنزي', 'وسام زياد قشوع'));
         // a name cut short by the schedule still opens the full name
         $this->assertTrue(NameMatcher::alike('انس عبد الغني محمد عبد الق', 'أنس عبدالغني محمد'));
         $this->assertFalse(NameMatcher::alike('انس عبد الغني سالم عبد الق', 'أنس عبدالغني محمد'));

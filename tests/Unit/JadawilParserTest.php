@@ -41,7 +41,7 @@ class JadawilParserTest extends TestCase
         $s = $t->sections['7210110|1'];
 
         $this->assertCount(3, $s->meetings); // Mon+Wed lecture once, Thu field
-        $this->assertSame(['theory' => 150, 'practical' => 0, 'field' => 120], $s->minutesByType());
+        $this->assertSame(['theory' => 150, 'practical' => 0, 'field' => 100], $s->minutesByType());
         $this->assertNotEmpty(array_filter($t->warnings, fn ($w) => str_contains($w, '7210110') && str_contains($w, 'مكرر')));
     }
 
@@ -112,7 +112,7 @@ class JadawilParserTest extends TestCase
         $this->assertSame(5, $s->seatsRemaining);
         $this->assertCount(3, $s->meetings);
         $this->assertSame('09:30', $s->meetings[2]->startsAt);
-        $this->assertSame(90, $s->meetings[2]->minutes);
+        $this->assertSame(75, $s->meetings[2]->minutes);
     }
 
     public function test_corrupt_xlsx_yields_unreadable_error_and_reports_exception(): void

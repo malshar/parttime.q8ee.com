@@ -56,6 +56,8 @@ class SectionModelTest extends TestCase
         $this->assertSame(150, Section::teachingMinutes(170));  // 17:00-19:50, three hours
         $this->assertSame(75, Section::teachingMinutes(75));    // 8:00-9:15 stays 1.5 hours
         $this->assertSame(100, Section::teachingMinutes(100));  // 9:30-11:10 stays two hours
+        $this->assertSame(75, Section::teachingMinutes(80));    // 18:00-19:20, one and a half
+        $this->assertSame(100, Section::teachingMinutes(120));  // 18:00-20:00, two hours
         $this->assertSame('2', Section::hoursForForm(Section::teachingMinutes(110)));
         $this->assertSame('3', Section::hoursForForm(Section::teachingMinutes(170)));
     }

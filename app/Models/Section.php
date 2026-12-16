@@ -100,18 +100,18 @@ class Section extends Model
     public const MINUTES_PER_TEACHING_HOUR = 50;
 
     /**
-     * Teaching minutes of a meeting that runs for $span minutes on the clock. Meetings on the
-     * hourly grid (18:00-18:50, 18:00-19:50, 17:00-19:50) are 50-minute periods with 10-minute
-     * breaks between them, and the breaks are not teaching time: 110 minutes is 2 periods, 170 is 3.
-     * Any other length (75, 100) is teaching time as it stands.
+     * Teaching minutes of a meeting that runs for $span minutes on the clock. Every hour on the
+     * timetable is a 50-minute period, and time is counted in half periods. Breaks and the odd
+     * minutes around them are not teaching time: 18:00-18:50 is 1 hour, 18:00-19:20 is 1.5,
+     * 18:00-19:50 and 18:00-20:00 are 2, 17:00-19:50 is 3; 8:00-9:15 is 1.5 and 9:30-11:10 is 2.
      */
     public static function teachingMinutes(int $span): int
     {
-        if ($span > 0 && ($span + 10) % 60 === 0) {
-            return intdiv($span + 10, 60) * self::MINUTES_PER_TEACHING_HOUR;
+        if ($span <= 0) {
+            return 0;
         }
 
-        return $span;
+        return max(1, (int) round(($span + 10) / 30)) * intdiv(self::MINUTES_PER_TEACHING_HOUR, 2);
     }
 
     public static function hoursFromMinutes(int $minutes): string
