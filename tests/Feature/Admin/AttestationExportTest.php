@@ -190,6 +190,34 @@ class AttestationExportTest extends TestCase
         $this->actingAs($this->admin)->get(route('admin.attestations.all_months', [$this->a->application_id, 'format' => 'xls']))->assertNotFound();
     }
 
+    public function test_regenerate_all_months_rebuilds_every_month_including_exported_ones(): void
+    {
+        $july = app(AttestationGenerator::class)->generate($this->a->application, 2026, 7, $this->admin);
+        $this->a->update(['status' => Attestation::STATUS_EXPORTED, 'exported_at' => now(), 'student_total' => 999]);
+        $july->weeks()->first()->update(['student_count' => 999]);
+
+        $this->actingAs($this->admin)->post(route('admin.attestations.regenerate_all', $this->a->application_id))
+            ->assertRedirect()->assertSessionHas('status');
+
+        $this->assertSame(Attestation::STATUS_GENERATED, $this->a->fresh()->status);
+        $this->assertSame((int) $this->a->fresh()->generated_student_total, (int) $this->a->fresh()->student_total);
+        $this->assertSame(0, $july->fresh()->weeks()->where('student_count', 999)->count());
+        $this->assertSame(2, AuditLog::where('action', 'generate_attestation')->where('details', 'regenerated')->count());
+        $this->assertSame(1, AuditLog::where('action', 'unlock_attestation')->count());
+    }
+
+    public function test_regenerate_all_months_is_refused_on_a_closed_term_and_for_instructors(): void
+    {
+        $this->actingAs(User::factory()->instructor()->create(['email_verified_at' => now()]))
+            ->post(route('admin.attestations.regenerate_all', $this->a->application_id))->assertForbidden();
+        $this->term->update(['status' => Term::STATUS_CLOSED]);
+        $this->a->update(['student_total' => 999]);
+
+        $this->actingAs($this->admin)->post(route('admin.attestations.regenerate_all', $this->a->application_id))
+            ->assertSessionHasErrors('attestation');
+        $this->assertSame(999, (int) $this->a->fresh()->student_total);
+    }
+
     public function test_all_months_pdf_is_refused_without_attestations_and_for_instructors(): void
     {
         $empty = Application::factory()->approved()->for($this->term)->create();

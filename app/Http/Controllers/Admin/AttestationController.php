@@ -170,6 +170,18 @@ class AttestationController extends Controller
         return response()->download($file, "kh3-{$term->id}-{$month['year']}-{$month['month']}.pdf", ['Content-Type' => 'application/pdf'])->deleteFileAfterSend(true);
     }
 
+    public function regenerateAllMonths(Request $request, Application $application): RedirectResponse
+    {
+        $this->authorize('generate', Attestation::class);
+        try {
+            $n = $this->service->regenerateAll($application, $request->user());
+        } catch (\DomainException $e) {
+            return back()->withErrors(['attestation' => $e->getMessage()]);
+        }
+
+        return back()->with('status', __('app.attestations.regenerated_all', ['n' => $n]));
+    }
+
     /** Every generated month of one instructor's application, in calendar order, as one Word or PDF file. */
     public function allMonths(Request $request, Application $application, AttestationDocument $doc, PdfConverter $pdf): BinaryFileResponse|RedirectResponse
     {

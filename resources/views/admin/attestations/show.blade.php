@@ -116,6 +116,12 @@
             <button type="submit" class="btn btn-outline-warning">{{ __('app.attestations.unlock') }}</button>
         </form>
     @endif
+    @if ($term->isOpen() && $attestation->application->assignments()->exists())
+        <form method="post" action="{{ route('admin.attestations.regenerate_all', $attestation->application_id) }}" onsubmit="return confirm(@js(__('app.attestations.regenerate_all_confirm')))">
+            @csrf
+            <button type="submit" class="btn btn-outline-danger">{{ __('app.attestations.regenerate_all') }}</button>
+        </form>
+    @endif
     <a class="btn btn-outline-secondary" href="{{ route('admin.attestations.download', [$attestation, 'format' => 'docx']) }}">{{ __('app.attestations.word') }}</a>
     <a class="btn btn-outline-secondary" href="{{ route('admin.attestations.download', [$attestation, 'format' => 'pdf']) }}">{{ __('app.attestations.pdf') }}</a>
     <a class="btn btn-outline-secondary" href="{{ route('admin.attestations.all_months', [$attestation->application_id, 'format' => 'docx']) }}">{{ __('app.attestations.all_months_word') }}</a>

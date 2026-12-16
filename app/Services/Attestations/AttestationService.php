@@ -107,6 +107,33 @@ final class AttestationService
     }
 
     /**
+     * Regenerates every month already generated for the application, from the current schedule.
+     * Exported months are unlocked first. Manual edits on those months are lost.
+     */
+    public function regenerateAll(Application $application, User $by): int
+    {
+        if (! $application->term->isOpen()) {
+            throw new DomainException(__('app.attestations.term_closed'));
+        }
+        if ($application->assignments()->doesntExist()) {
+            throw new DomainException(__('app.attestations.no_assignments'));
+        }
+
+        return DB::transaction(function () use ($application, $by) {
+            $n = 0;
+            foreach ($application->attestations()->orderBy('year')->orderBy('month')->get() as $attestation) {
+                if ($attestation->isExported()) {
+                    $this->unlock($attestation, $by);
+                }
+                $this->regenerate($attestation->refresh(), $by);
+                $n++;
+            }
+
+            return $n;
+        });
+    }
+
+    /**
      * @param  array<int, array<string, mixed>>  $weeks  week id => editable columns (minutes already converted)
      * @return list<string> changed column names, sorted
      */

@@ -87,6 +87,12 @@
                             <a class="btn btn-sm btn-outline-secondary" href="{{ route('admin.attestations.download', [$a, 'format' => 'docx']) }}">{{ __('app.attestations.word') }}</a>
                             <a class="btn btn-sm btn-outline-secondary" href="{{ route('admin.attestations.download', [$a, 'format' => 'pdf']) }}">{{ __('app.attestations.pdf') }}</a>
                         @endif
+                        @if ($a && $term->isOpen())
+                            <form method="post" class="d-inline" action="{{ route('admin.attestations.regenerate_all', $row['application']) }}" onsubmit="return confirm(@js(__('app.attestations.regenerate_all_confirm')))">
+                                @csrf
+                                <button type="submit" class="btn btn-sm btn-outline-danger">{{ __('app.attestations.regenerate_all') }}</button>
+                            </form>
+                        @endif
                         <a class="btn btn-sm btn-outline-secondary" href="{{ route('admin.attestations.all_months', [$row['application'], 'format' => 'docx']) }}">{{ __('app.attestations.all_months_word') }}</a>
                         <a class="btn btn-sm btn-outline-secondary" href="{{ route('admin.attestations.all_months', [$row['application'], 'format' => 'pdf']) }}">{{ __('app.attestations.all_months') }}</a>
                     </td>
