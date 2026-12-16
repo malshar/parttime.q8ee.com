@@ -83,9 +83,8 @@ final class AttestationDocument
             'full_name' => (string) $i->full_name,
             'job_title' => (string) $i->job_title,
             'employer' => (string) $i->employer,
-            'course1' => (string) ($courses[0] ?? ''),
-            'course2' => (string) ($courses[1] ?? ''),
-            'course3' => $courses->slice(2)->implode('، '),
+            // "1- name    2- name": every course numbered, none left as an empty slot
+            'courses' => $courses->map(fn ($name, $k) => ($k + 1).'- '.$name)->implode('    '),
             'account_number' => (string) $i->iban,
             'bank_name' => (string) $i->bank_name,
             'bank_branch' => (string) $i->bank_branch,

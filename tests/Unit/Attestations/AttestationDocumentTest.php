@@ -25,7 +25,7 @@ class AttestationDocumentTest extends TestCase
         $vars = (new TemplateProcessor(resource_path('forms/kh3-template.docx')))->getVariables();
 
         foreach (['page', '/page', 'term_label', 'academic_year', 'category', 'dept_name', 'decision_number', 'decision_date', 'full_name', 'job_title',
-            'cid1', 'cid12', 'employer', 'course1', 'course2', 'course3', 'account_number', 'bank_name', 'bank_branch', 'basic_salary', 'total_salary',
+            'cid1', 'cid12', 'employer', 'courses', 'account_number', 'bank_name', 'bank_branch', 'basic_salary', 'total_salary',
             'phone_work', 'phone_home', 'phone_mobile', 'weekly_hours', 'month_title', 'week_no', 'week_dates', 'week_courses', 'week_students',
             'week_theory', 'week_practical', 'week_field', 'week_total', 'week_note', 'sum_students', 'sum_theory', 'sum_practical', 'sum_field', 'sum_total'] as $v) {
             $this->assertContains($v, $vars, $v);
@@ -94,7 +94,7 @@ class AttestationDocumentTest extends TestCase
         $this->assertStringContainsString('الرسم الهندسي', $xml);
     }
 
-    public function test_empty_hours_print_blank_and_course_overflow_joins_into_course3(): void
+    public function test_empty_hours_print_blank_and_every_course_is_numbered_on_the_header_line(): void
     {
         $a = $this->attestation();
         $a->weeks[0]->update(['field_minutes' => 0]);
@@ -106,7 +106,11 @@ class AttestationDocumentTest extends TestCase
 
         $xml = $this->documentXml(app(AttestationDocument::class)->docx($a->fresh()->load('weeks', 'application.instructor', 'application.term')));
 
-        $this->assertStringContainsString('الإلكترونيات، الآلات الكهربائية', $xml);
+        $this->assertStringContainsString('3- الإلكترونيات    4- الآلات الكهربائية', $xml);
+        // header lines are right-to-left paragraphs, so numbers and brackets keep their place in Word
+        preg_match('~<w:p\b(?:(?!<w:p\b).)*?اسم المقرر:.*?</w:p>~s', $xml, $line);
+        $this->assertStringContainsString('<w:bidi/>', $line[0]);
+        $this->assertStringNotContainsString('<w:jc w:val="right"/>', $line[0]);
         $row = $this->rowXml($xml, '7-11');     // week 1 row of page 1
         $this->assertSame('4.8', $this->cellTexts($row)[4]);  // theory 240 min
         $this->assertSame('', $this->cellTexts($row)[6]);     // field 0 min prints blank
