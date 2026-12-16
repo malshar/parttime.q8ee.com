@@ -336,31 +336,20 @@ template. Once, on the server, before or right after deploying milestone 3:
 
    then `php artisan config:cache` (or re-run `./deploy/deploy.sh`).
 
-2. **Font substitution.** The official form uses "Simplified Arabic" and
-   "PT Bold Heading", which are not on the server. Map both to Amiri
-   (installed) with fontconfig, so LibreOffice shapes the Arabic correctly
-   and keeps the form's line heights:
+2. **Fonts.** Since 2026-12-16 the template uses Times New Roman throughout,
+   so the PDF mirrors the Word file. The server needs the real font, from
+   Microsoft's core fonts package (its licence is accepted during install):
 
    ```bash
-   cat > /etc/fonts/local.conf <<'XML'
-   <?xml version="1.0"?>
-   <!DOCTYPE fontconfig SYSTEM "fonts.dtd">
-   <fontconfig>
-     <match target="pattern">
-       <test name="family"><string>Simplified Arabic</string></test>
-       <edit name="family" mode="assign" binding="same"><string>Amiri</string></edit>
-     </match>
-     <match target="pattern">
-       <test name="family"><string>PT Bold Heading</string></test>
-       <edit name="family" mode="assign" binding="same"><string>Amiri</string></edit>
-       <edit name="weight" mode="assign" binding="same"><const>bold</const></edit>
-     </match>
-   </fontconfig>
-   XML
+   apt install ttf-mscorefonts-installer
    fc-cache -f
-   fc-match "Simplified Arabic"   # → Amiri
-   fc-match "PT Bold Heading"     # → Amiri Bold
+   fc-match "Times New Roman"     # → Times_New_Roman.ttf, not Liberation Serif
    ```
+
+   Without it LibreOffice falls back to Liberation Serif for Latin text and
+   to whatever Arabic font fontconfig picks. The earlier `/etc/fonts/local.conf`
+   rules mapping "Simplified Arabic" and "PT Bold Heading" to Amiri are no
+   longer used by the template and can stay or be removed.
 
 3. **Warm-up as www-data** (checks the web user can start LibreOffice and
    loads it into the page cache, so the first download does not time out):
