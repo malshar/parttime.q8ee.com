@@ -232,6 +232,20 @@ class AttestationExportTest extends TestCase
             ->post(route('admin.attestations.regenerate_term'), ['term' => $this->term->id])->assertForbidden();
     }
 
+    public function test_regenerating_after_the_term_end_moves_earlier_stops_at_the_last_teaching_day(): void
+    {
+        $july = app(AttestationGenerator::class)->generate($this->a->application, 2026, 7, $this->admin);
+        $this->term->update(['teaching_ends_on' => '2026-06-17']);
+
+        $this->actingAs($this->admin)->post(route('admin.attestations.regenerate_all', $this->a->application_id))
+            ->assertRedirect(route('admin.attestations.index', ['term' => $this->term->id]))->assertSessionHas('status');
+
+        $this->assertNull($july->fresh());
+        $this->assertSame(1, AuditLog::where('action', 'delete_attestation')->count());
+        $weeks = $this->a->fresh()->weeks;
+        $this->assertSame('2026-06-17', $weeks->last()->date_to->toDateString());
+    }
+
     public function test_regenerate_all_months_is_refused_on_a_closed_term_and_for_instructors(): void
     {
         $this->actingAs(User::factory()->instructor()->create(['email_verified_at' => now()]))

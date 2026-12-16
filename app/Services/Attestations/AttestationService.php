@@ -110,7 +110,7 @@ final class AttestationService
      * Regenerates every generated month of every instructor in the term. An instructor whose
      * sections were all removed is left as is and counted as skipped.
      *
-     * @return array{months:int, skipped:int}
+     * @return array{months:int, skipped:int, removed:int}
      */
     public function regenerateTerm(Term $term, User $by): array
     {
@@ -119,14 +119,16 @@ final class AttestationService
         }
 
         return DB::transaction(function () use ($term, $by) {
-            $out = ['months' => 0, 'skipped' => 0];
+            $out = ['months' => 0, 'skipped' => 0, 'removed' => 0];
             foreach (Application::where('term_id', $term->id)->whereHas('attestations')->get() as $application) {
                 if ($application->assignments()->doesntExist()) {
                     $out['skipped']++;
 
                     continue;
                 }
-                $out['months'] += $this->regenerateAll($application, $by);
+                $done = $this->regenerateAll($application, $by);
+                $out['months'] += $done['months'];
+                $out['removed'] += $done['removed'];
             }
 
             return $out;
@@ -135,9 +137,12 @@ final class AttestationService
 
     /**
      * Regenerates every month already generated for the application, from the current schedule.
-     * Exported months are unlocked first. Manual edits on those months are lost.
+     * Exported months are unlocked first. Manual edits on those months are lost. A month that now
+     * falls after the term's last teaching day has no teaching in it and is removed.
+     *
+     * @return array{months:int, removed:int}
      */
-    public function regenerateAll(Application $application, User $by): int
+    public function regenerateAll(Application $application, User $by): array
     {
         if (! $application->term->isOpen()) {
             throw new DomainException(__('app.attestations.term_closed'));
@@ -147,16 +152,23 @@ final class AttestationService
         }
 
         return DB::transaction(function () use ($application, $by) {
-            $n = 0;
+            $out = ['months' => 0, 'removed' => 0];
             foreach ($application->attestations()->orderBy('year')->orderBy('month')->get() as $attestation) {
+                if ($application->term->monthIndex((int) $attestation->year, (int) $attestation->month) === null) {
+                    AuditLog::record($by->id, 'delete_attestation', $attestation, null, "{$attestation->year}-{$attestation->month} outside term");
+                    $attestation->delete();
+                    $out['removed']++;
+
+                    continue;
+                }
                 if ($attestation->isExported()) {
                     $this->unlock($attestation, $by);
                 }
                 $this->regenerate($attestation->refresh(), $by);
-                $n++;
+                $out['months']++;
             }
 
-            return $n;
+            return $out;
         });
     }
 

@@ -179,7 +179,7 @@ class AttestationController extends Controller
         } catch (\DomainException $e) {
             return back()->withErrors(['attestation' => $e->getMessage()]);
         }
-        $status = __('app.attestations.regenerated_all', ['n' => $result['months']]);
+        $status = $this->regeneratedMessage($result);
         if ($result['skipped'] > 0) {
             $status .= ' '.__('app.attestations.regenerate_skipped', ['n' => $result['skipped']]);
         }
@@ -191,12 +191,22 @@ class AttestationController extends Controller
     {
         $this->authorize('generate', Attestation::class);
         try {
-            $n = $this->service->regenerateAll($application, $request->user());
+            $result = $this->service->regenerateAll($application, $request->user());
         } catch (\DomainException $e) {
             return back()->withErrors(['attestation' => $e->getMessage()]);
         }
+        // the page being viewed may be a month that was just removed
+        $target = $result['removed'] > 0 ? redirect()->route('admin.attestations.index', ['term' => $application->term_id]) : back();
 
-        return back()->with('status', __('app.attestations.regenerated_all', ['n' => $n]));
+        return $target->with('status', $this->regeneratedMessage($result));
+    }
+
+    /** @param  array{months:int, removed:int}  $result */
+    private function regeneratedMessage(array $result): string
+    {
+        $status = __('app.attestations.regenerated_all', ['n' => $result['months']]);
+
+        return $result['removed'] > 0 ? $status.' '.__('app.attestations.removed_outside_term', ['n' => $result['removed']]) : $status;
     }
 
     /** Every generated month of one instructor's application, in calendar order, as one Word or PDF file. */
