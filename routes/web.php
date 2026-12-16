@@ -95,6 +95,7 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::get('attestations', [AttestationController::class, 'index'])->name('attestations.index');
     Route::post('attestations/generate', [AttestationController::class, 'generate'])->name('attestations.generate');
     Route::get('attestations/combined', [AttestationController::class, 'combined'])->name('attestations.combined');
+    Route::get('attestations/applications/{application}/all-months', [AttestationController::class, 'allMonths'])->name('attestations.all_months');
     Route::get('attestations/{attestation}/download', [AttestationController::class, 'download'])->name('attestations.download');
     Route::get('attestations/{attestation}', [AttestationController::class, 'show'])->name('attestations.show');
     Route::put('attestations/{attestation}', [AttestationController::class, 'update'])->name('attestations.update');

@@ -155,6 +155,34 @@ class AttestationExportTest extends TestCase
         $this->assertSame(2, AuditLog::where('action', 'export_attestation')->where('details', 'combined_pdf')->count());
     }
 
+    public function test_all_months_pdf_holds_every_month_of_one_instructor_only(): void
+    {
+        $july = app(AttestationGenerator::class)->generate($this->a->application, 2026, 7, $this->admin);
+        $second = Application::factory()->approved()->for($this->term)->for(Instructor::factory()->for(User::factory()->instructor())->create(['full_name' => 'بدر ناصر']))->create();
+        Assignment::factory()->for($second)->for(Section::factory()->for($this->term)->withMeetings()->create())->create();
+        $other = app(AttestationGenerator::class)->generate($second, 2026, 6, $this->admin);
+
+        $r = $this->actingAs($this->admin)->get(route('admin.attestations.all_months', $this->a->application_id));
+
+        $r->assertOk()->assertDownload("kh3-{$this->a->application_id}-all-months.pdf");
+        ob_start();
+        $r->baseResponse->sendContent();
+        ob_end_clean();
+        $this->assertSame(Attestation::STATUS_EXPORTED, $this->a->fresh()->status);
+        $this->assertSame(Attestation::STATUS_EXPORTED, $july->fresh()->status);
+        $this->assertNotSame(Attestation::STATUS_EXPORTED, $other->fresh()->status);
+        $this->assertSame(2, AuditLog::where('action', 'export_attestation')->where('details', 'combined_pdf')->count());
+    }
+
+    public function test_all_months_pdf_is_refused_without_attestations_and_for_instructors(): void
+    {
+        $empty = Application::factory()->approved()->for($this->term)->create();
+
+        $this->actingAs($this->admin)->get(route('admin.attestations.all_months', $empty))->assertSessionHasErrors('export');
+        $this->actingAs(User::factory()->instructor()->create(['email_verified_at' => now()]))
+            ->get(route('admin.attestations.all_months', $this->a->application_id))->assertForbidden();
+    }
+
     public function test_combined_pdf_includes_attestation_of_instructor_whose_assignments_were_removed(): void
     {
         $second = Application::factory()->approved()->for($this->term)->for(Instructor::factory()->for(User::factory()->instructor())->create(['full_name' => 'بدر ناصر']))->create();

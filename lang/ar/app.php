@@ -327,6 +327,8 @@ return [
         'generate_missing' => 'توليد الناقص',
         'generated_count' => 'تم توليد :n مزاولة.',
         'combined_pdf' => 'ملف PDF مجمع',
+        'all_months' => 'كل الأشهر (PDF)',
+        'none_for_instructor' => 'لا توجد مزاولات مولدة لهذا المنتدب.',
         'none_for_month' => 'لا توجد مزاولات مولدة لهذا الشهر.',
         'no_listed' => 'لا يوجد منتدبون معتمدون لهم شعب مسندة في هذا الفصل.',
         'open' => 'فتح',

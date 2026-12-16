@@ -321,6 +321,8 @@ return [
         'generate_missing' => 'Generate missing',
         'generated_count' => ':n attestation(s) generated.',
         'combined_pdf' => 'Combined PDF',
+        'all_months' => 'All months (PDF)',
+        'none_for_instructor' => 'No attestations have been generated for this instructor.',
         'none_for_month' => 'No attestations have been generated for this month.',
         'no_listed' => 'No approved instructors with assigned sections in this term.',
         'open' => 'Open',

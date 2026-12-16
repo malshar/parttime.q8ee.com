@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\AttestationUpdateRequest;
+use App\Models\Application;
 use App\Models\Attestation;
 use App\Models\Term;
 use App\Services\Attestations\AttestationDocument;
@@ -167,6 +168,34 @@ class AttestationController extends Controller
         }
 
         return response()->download($file, "kh3-{$term->id}-{$month['year']}-{$month['month']}.pdf", ['Content-Type' => 'application/pdf'])->deleteFileAfterSend(true);
+    }
+
+    /** Every generated month of one instructor's application, in calendar order, as a single PDF. */
+    public function allMonths(Request $request, Application $application, AttestationDocument $doc, PdfConverter $pdf): BinaryFileResponse|RedirectResponse
+    {
+        $this->authorize('exportAny', Attestation::class);
+        $attestations = $application->attestations()->with('weeks', 'application.instructor', 'application.term')
+            ->orderBy('year')->orderBy('month')->get();
+        if ($attestations->isEmpty()) {
+            return back()->withErrors(['export' => __('app.attestations.none_for_instructor')]);
+        }
+        $docx = $doc->combinedDocx($attestations);
+        if (($file = $this->toPdfOrNull($pdf, $docx)) === null) {
+            return back()->withErrors(['export' => __('app.attestations.pdf_unavailable')]);
+        }
+        try {
+            DB::transaction(function () use ($attestations, $request): void {
+                foreach ($attestations as $a) {
+                    $this->service->markExported($a, $request->user(), 'combined_pdf');
+                }
+            });
+        } catch (\Throwable $e) {
+            @unlink($file);
+
+            throw $e;
+        }
+
+        return response()->download($file, "kh3-{$application->id}-all-months.pdf", ['Content-Type' => 'application/pdf'])->deleteFileAfterSend(true);
     }
 
     /** Converts $docx to PDF, always removing the source .docx; returns null (and reports the failure) on any conversion error. */

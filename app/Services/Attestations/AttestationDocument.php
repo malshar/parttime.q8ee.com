@@ -32,7 +32,8 @@ final class AttestationDocument
     /** @param  Collection<int, Attestation>  $attestations */
     public function combinedDocx(Collection $attestations): string
     {
-        return $this->build($attestations->sortBy(fn (Attestation $a) => $a->application->instructor->full_name)->values());
+        // by instructor, and each instructor's months in calendar order
+        return $this->build($attestations->sortBy(fn (Attestation $a) => sprintf('%s|%04d-%02d', $a->application->instructor->full_name, $a->year, $a->month))->values());
     }
 
     /** @param  Collection<int, Attestation>  $attestations */
