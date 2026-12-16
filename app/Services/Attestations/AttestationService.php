@@ -162,7 +162,7 @@ final class AttestationService
         AuditLog::record($by->id, 'unlock_attestation', $attestation);
     }
 
-    /** Called by every download; $format is docx | pdf | combined_pdf. */
+    /** Called by every download; $format is docx | pdf | combined_pdf | combined_docx. */
     public function markExported(Attestation $attestation, User $by, string $format): void
     {
         $attestation->update(['status' => Attestation::STATUS_EXPORTED, 'exported_at' => now()]);

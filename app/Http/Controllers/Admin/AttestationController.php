@@ -170,23 +170,25 @@ class AttestationController extends Controller
         return response()->download($file, "kh3-{$term->id}-{$month['year']}-{$month['month']}.pdf", ['Content-Type' => 'application/pdf'])->deleteFileAfterSend(true);
     }
 
-    /** Every generated month of one instructor's application, in calendar order, as a single PDF. */
+    /** Every generated month of one instructor's application, in calendar order, as one Word or PDF file. */
     public function allMonths(Request $request, Application $application, AttestationDocument $doc, PdfConverter $pdf): BinaryFileResponse|RedirectResponse
     {
         $this->authorize('exportAny', Attestation::class);
+        $format = (string) $request->query('format', 'pdf');
+        abort_unless(in_array($format, ['docx', 'pdf'], true), 404);
         $attestations = $application->attestations()->with('weeks', 'application.instructor', 'application.term')
             ->orderBy('year')->orderBy('month')->get();
         if ($attestations->isEmpty()) {
             return back()->withErrors(['export' => __('app.attestations.none_for_instructor')]);
         }
-        $docx = $doc->combinedDocx($attestations);
-        if (($file = $this->toPdfOrNull($pdf, $docx)) === null) {
+        $file = $doc->combinedDocx($attestations);
+        if ($format === 'pdf' && ($file = $this->toPdfOrNull($pdf, $file)) === null) {
             return back()->withErrors(['export' => __('app.attestations.pdf_unavailable')]);
         }
         try {
-            DB::transaction(function () use ($attestations, $request): void {
+            DB::transaction(function () use ($attestations, $request, $format): void {
                 foreach ($attestations as $a) {
-                    $this->service->markExported($a, $request->user(), 'combined_pdf');
+                    $this->service->markExported($a, $request->user(), 'combined_'.$format);
                 }
             });
         } catch (\Throwable $e) {
@@ -195,7 +197,8 @@ class AttestationController extends Controller
             throw $e;
         }
 
-        return response()->download($file, "kh3-{$application->id}-all-months.pdf", ['Content-Type' => 'application/pdf'])->deleteFileAfterSend(true);
+        return response()->download($file, "kh3-{$application->id}-all-months.$format", ['Content-Type' => $format === 'pdf' ? 'application/pdf' : self::DOCX_MIME])
+            ->deleteFileAfterSend(true);
     }
 
     /** Converts $docx to PDF, always removing the source .docx; returns null (and reports the failure) on any conversion error. */

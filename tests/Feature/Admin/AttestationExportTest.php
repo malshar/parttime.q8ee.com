@@ -174,6 +174,22 @@ class AttestationExportTest extends TestCase
         $this->assertSame(2, AuditLog::where('action', 'export_attestation')->where('details', 'combined_pdf')->count());
     }
 
+    public function test_all_months_word_file_downloads_and_marks_each_month(): void
+    {
+        $july = app(AttestationGenerator::class)->generate($this->a->application, 2026, 7, $this->admin);
+
+        $r = $this->actingAs($this->admin)->get(route('admin.attestations.all_months', [$this->a->application_id, 'format' => 'docx']));
+
+        $r->assertOk()->assertDownload("kh3-{$this->a->application_id}-all-months.docx");
+        ob_start();
+        $r->baseResponse->sendContent();
+        ob_end_clean();
+        $this->assertSame(Attestation::STATUS_EXPORTED, $july->fresh()->status);
+        $this->assertSame(2, AuditLog::where('action', 'export_attestation')->where('details', 'combined_docx')->count());
+        $this->assertSame([], $this->tmpFiles());
+        $this->actingAs($this->admin)->get(route('admin.attestations.all_months', [$this->a->application_id, 'format' => 'xls']))->assertNotFound();
+    }
+
     public function test_all_months_pdf_is_refused_without_attestations_and_for_instructors(): void
     {
         $empty = Application::factory()->approved()->for($this->term)->create();

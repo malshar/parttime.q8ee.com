@@ -87,7 +87,8 @@
                             <a class="btn btn-sm btn-outline-secondary" href="{{ route('admin.attestations.download', [$a, 'format' => 'docx']) }}">{{ __('app.attestations.word') }}</a>
                             <a class="btn btn-sm btn-outline-secondary" href="{{ route('admin.attestations.download', [$a, 'format' => 'pdf']) }}">{{ __('app.attestations.pdf') }}</a>
                         @endif
-                        <a class="btn btn-sm btn-outline-secondary" href="{{ route('admin.attestations.all_months', $row['application']) }}">{{ __('app.attestations.all_months') }}</a>
+                        <a class="btn btn-sm btn-outline-secondary" href="{{ route('admin.attestations.all_months', [$row['application'], 'format' => 'docx']) }}">{{ __('app.attestations.all_months_word') }}</a>
+                        <a class="btn btn-sm btn-outline-secondary" href="{{ route('admin.attestations.all_months', [$row['application'], 'format' => 'pdf']) }}">{{ __('app.attestations.all_months') }}</a>
                     </td>
                 </tr>
             @endforeach
