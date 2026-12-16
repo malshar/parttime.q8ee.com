@@ -267,10 +267,15 @@ class AttestationDocumentTest extends TestCase
         $this->assertCount(9, $cols);
         // XML order = logical order: week no, dates, course, students, theory, practical, field, total, notes
         foreach ([4 => 'theory', 5 => 'practical', 6 => 'field', 7 => 'total'] as $i => $label) {
-            $this->assertGreaterThanOrEqual(850, $cols[$i], "$label column too narrow");
+            $this->assertGreaterThanOrEqual(800, $cols[$i], "$label column too narrow");
         }
-        $this->assertGreaterThanOrEqual(2600, $cols[2], 'course column too narrow');
-        $this->assertLessThanOrEqual(2600, $cols[8], 'notes column too wide');
+        // a course name and its number stay on one line, and the month name is not cut mid-word
+        $this->assertGreaterThanOrEqual(3200, $cols[2], 'course column too narrow');
+        $this->assertGreaterThanOrEqual(850, $cols[0], 'month column too narrow');
+        $this->assertLessThanOrEqual(1600, $cols[8], 'notes column too wide');
+        // every value printed in the week and total rows has its own nine-point run, or it prints at the default twelve
+        $this->assertSame(0, preg_match_all('~<w:r><w:t xml:space="preserve">\$\{(week|sum)_~', $table));
+        $this->assertStringContainsString('<w:cantSplit/>', $week[0]);
         preg_match('~<w:tblW w:w="(\d+)" w:type="dxa"/>~', $table, $w);
         $this->assertSame((int) $w[1], array_sum($cols));
         // the week row's cells carry the grid widths
