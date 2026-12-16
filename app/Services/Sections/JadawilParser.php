@@ -2,6 +2,7 @@
 
 namespace App\Services\Sections;
 
+use App\Models\Section;
 use App\Support\ArabicNameNormaliser;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 
@@ -115,7 +116,7 @@ class JadawilParser
             $ps->seatsRegistered ??= $this->int($cell($c, 'مسجلة'));
             $ps->seatsRemaining ??= $this->int($cell($c, 'متبقية'));
 
-            $minutes = $this->minutes($to) - $this->minutes($from);
+            $minutes = Section::teachingMinutes($this->minutes($to) - $this->minutes($from));
             foreach ($days as $day) {
                 $m = new ParsedMeeting($day, $type, $from, $to, $minutes, $activity, $cell($c, 'المبنى') ?: null, $cell($c, 'القاعة') ?: null);
                 $dup = array_filter($ps->meetings, fn ($x) => $x->key() === $m->key());

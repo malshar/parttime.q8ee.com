@@ -99,6 +99,21 @@ class Section extends Model
     /** One teaching hour is a 50-minute period: 8:00-9:15 is 1.5 hours, 9:30-11:10 is 2 hours. */
     public const MINUTES_PER_TEACHING_HOUR = 50;
 
+    /**
+     * Teaching minutes of a meeting that runs for $span minutes on the clock. Meetings on the
+     * hourly grid (18:00-18:50, 18:00-19:50, 17:00-19:50) are 50-minute periods with 10-minute
+     * breaks between them, and the breaks are not teaching time: 110 minutes is 2 periods, 170 is 3.
+     * Any other length (75, 100) is teaching time as it stands.
+     */
+    public static function teachingMinutes(int $span): int
+    {
+        if ($span > 0 && ($span + 10) % 60 === 0) {
+            return intdiv($span + 10, 60) * self::MINUTES_PER_TEACHING_HOUR;
+        }
+
+        return $span;
+    }
+
     public static function hoursFromMinutes(int $minutes): string
     {
         return number_format($minutes / self::MINUTES_PER_TEACHING_HOUR, 1, '.', '');

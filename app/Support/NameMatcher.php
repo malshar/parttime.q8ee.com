@@ -5,7 +5,7 @@ namespace App\Support;
 /**
  * Loose comparison of a name as printed in the schedule with an applicant's full name. The
  * schedule often drops middle names or adds a title, so two names are "alike" when their first
- * and last words agree. A match is only ever a suggestion: an admin confirms it.
+ * and last words agree, or when one opens the other. A match is only ever a suggestion: an admin confirms it.
  */
 class NameMatcher
 {
@@ -30,7 +30,21 @@ class NameMatcher
             return false;
         }
 
-        return $x[0] === $y[0] && self::family(end($x)) === self::family(end($y));
+        return ($x[0] === $y[0] && self::family(end($x)) === self::family(end($y))) || self::leading($x, $y);
+    }
+
+    /**
+     * The schedule cuts long names short ("انس عبد الغني محمد عبد الق"), so the last word is lost.
+     * Two names also agree when the shorter one, three words or more, opens the longer one.
+     *
+     * @param  list<string>  $x
+     * @param  list<string>  $y
+     */
+    private static function leading(array $x, array $y): bool
+    {
+        $short = min(count($x), count($y));
+
+        return $short >= 3 && array_slice($x, 0, $short) === array_slice($y, 0, $short);
     }
 
     /** The family name with or without the article: "الفهد" and "فهد" agree. */

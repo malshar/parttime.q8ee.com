@@ -48,4 +48,15 @@ class SectionModelTest extends TestCase
         $this->assertSame('1.6', Section::hoursForForm(80));
         $this->assertSame('0', Section::hoursForForm(0));
     }
+
+    public function test_hourly_grid_meetings_drop_their_breaks(): void
+    {
+        $this->assertSame(50, Section::teachingMinutes(50));    // 18:00-18:50, one hour
+        $this->assertSame(100, Section::teachingMinutes(110));  // 18:00-19:50, two hours
+        $this->assertSame(150, Section::teachingMinutes(170));  // 17:00-19:50, three hours
+        $this->assertSame(75, Section::teachingMinutes(75));    // 8:00-9:15 stays 1.5 hours
+        $this->assertSame(100, Section::teachingMinutes(100));  // 9:30-11:10 stays two hours
+        $this->assertSame('2', Section::hoursForForm(Section::teachingMinutes(110)));
+        $this->assertSame('3', Section::hoursForForm(Section::teachingMinutes(170)));
+    }
 }

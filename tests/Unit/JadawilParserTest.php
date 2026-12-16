@@ -125,4 +125,16 @@ class JadawilParserTest extends TestCase
         $this->assertContains(__('app.sections.unreadable_xlsx'), $t->errors);
         Exceptions::assertReported(Exception::class);
     }
+
+    public function test_hourly_grid_rows_are_stored_without_their_breaks(): void
+    {
+        $csv = '"رقم المقرر","اسم المقرر","النوع","النشاط","من","الى","المبنى","القاعة","الأيام","المدرس","الرقم المرجعي","الشعبة"'."\n"
+            .'"0172322","الات كهربائيه(2)","L","محاضرة","18:00","19:50","04A","D-1","الثلاثاء","فلان","10459","01"'."\n"
+            .'"0172322","الات كهربائيه(2)","L","محاضرة","18:00","18:50","04A","D-1","الاثنين","فلان","10459","01"'."\n"
+            .'"0172322","الات كهربائيه(2)","B","مختبر","17:00","19:50","04A","L-1","الأحد","فلان","10459","01"'."\n";
+
+        $s = (new JadawilParser)->parseCsv($csv)->sections['0172322|01'];
+
+        $this->assertSame(['theory' => 150, 'practical' => 150, 'field' => 0], $s->minutesByType());
+    }
 }

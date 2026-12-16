@@ -40,10 +40,11 @@ final class AttestationGenerator
 
         $sectionIds = [];
         $rows = $this->weeks($term, $sections, $year, $month, $sectionIds);
-        // Spec §7: the course total is the sum of seats_registered over the distinct sections that
-        // appear in any week, not the weeks' own per-week counts (which double-count a section that
-        // meets in several weeks).
-        $studentTotal = (int) $sections->whereIn('id', $sectionIds)->sum(fn ($s) => (int) $s->seats_registered);
+        // The total counts each course's students once: its lecture sections, over the courses
+        // that appear in any week. Lab sections hold the same students and are left out.
+        $studentTotal = (int) $this->countedSections($sections)
+            ->whereIn('course_code', $sections->whereIn('id', $sectionIds)->pluck('course_code')->unique()->all())
+            ->sum(fn ($s) => (int) $s->seats_registered);
 
         return DB::transaction(function () use ($application, $year, $month, $by, $existing, $rows, $studentTotal) {
             $attestation = $existing ?? new Attestation(['application_id' => $application->id, 'year' => $year, 'month' => $month]);
@@ -62,6 +63,23 @@ final class AttestationGenerator
     }
 
     /**
+     * The sections whose registered students make up the student density. A course's lecture and
+     * lab sections hold the same students, so only the lecture sections count. A course the
+     * instructor teaches as labs only is counted by those labs.
+     *
+     * @param  Collection<int, Section>  $sections  with meetings loaded
+     * @return Collection<int, Section>
+     */
+    public function countedSections(Collection $sections): Collection
+    {
+        return $sections->unique('id')->groupBy('course_code')->flatMap(function (Collection $course) {
+            $lectures = $course->filter(fn ($s) => $s->meetings->contains(fn ($m) => $m->type !== 'practical'));
+
+            return $lectures->isNotEmpty() ? $lectures : $course;
+        })->values();
+    }
+
+    /**
      * @param  Collection<int, Section>  $sections  with meetings loaded
      * @param  list<int>  $sectionIds  out param: distinct ids of sections that meet in any week (spec §7)
      * @return list<array<string, mixed>>
@@ -74,6 +92,7 @@ final class AttestationGenerator
         $from = $term->teaching_starts_on->greaterThan($monthStart) ? $term->teaching_starts_on->copy()->startOfDay() : $monthStart;
         $to = $term->teaching_ends_on->lessThan($monthEnd) ? $term->teaching_ends_on->copy()->startOfDay() : $monthEnd;
         $holidays = $term->holidays->keyBy(fn ($h) => $h->date->toDateString());
+        $counted = $this->countedSections($sections);
 
         $rows = [];
         $n = 0;
@@ -123,7 +142,7 @@ final class AttestationGenerator
                 'date_to' => end($days)->toDateString(),
                 'working_days' => array_map(fn (Carbon $d) => $d->toDateString(), $working),
                 'courses_text' => $weekSections->unique('course_code')->sortBy('course_code')->map(fn ($s) => $s->course_name_ar.' '.$s->course_code)->implode("\n"),
-                'student_count' => (int) $weekSections->unique('id')->sum(fn ($s) => (int) $s->seats_registered),
+                'student_count' => (int) $counted->whereIn('course_code', $weekSections->pluck('course_code')->unique()->all())->sum(fn ($s) => (int) $s->seats_registered),
                 'theory_minutes' => $minutes['theory'],
                 'practical_minutes' => $minutes['practical'],
                 'field_minutes' => $minutes['field'],

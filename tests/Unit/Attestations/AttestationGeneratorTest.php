@@ -179,7 +179,7 @@ class AttestationGeneratorTest extends TestCase
         $this->assertSame(5, substr_count($w->note_ar, 'إجازة عيد الأضحى'));
     }
 
-    public function test_same_course_twice_gives_one_line_and_summed_seats(): void
+    public function test_lab_section_of_a_lectured_course_adds_no_students(): void
     {
         $s2 = Section::factory()->for($this->term)->create(['course_code' => '7230101', 'course_name_ar' => 'الدوائر الكهربائية', 'section_number' => '2', 'seats_registered' => 7]);
         $s2->meetings()->create(['day_of_week' => 2, 'type' => 'practical', 'starts_at' => '12:00', 'ends_at' => '13:00', 'minutes' => 60, 'activity_ar' => 'مختبر']);
@@ -187,11 +187,24 @@ class AttestationGeneratorTest extends TestCase
 
         $a = $this->generator()->generate($this->application, 2026, 6);
 
+        // the lab holds students already counted in the lecture section of the same course
         $this->assertSame('الدوائر الكهربائية 7230101', $a->weeks[0]->courses_text);
-        $this->assertSame(25, $a->weeks[0]->student_count);
+        $this->assertSame(18, $a->weeks[0]->student_count);
         $this->assertSame(420, $a->weeks[0]->practical_minutes);
-        // week 2: Tuesday is a holiday, so section 2 does not meet and its seats are not counted
         $this->assertSame(18, $a->weeks[1]->student_count);
+        $this->assertSame(18, (int) $a->student_total);
+    }
+
+    public function test_course_taught_as_labs_only_is_counted_by_its_labs(): void
+    {
+        $lab = Section::factory()->for($this->term)->create(['course_code' => '7230999', 'course_name_ar' => 'مختبر القياسات', 'section_number' => '101', 'seats_registered' => 9]);
+        $lab->meetings()->create(['day_of_week' => 2, 'type' => 'practical', 'starts_at' => '12:00', 'ends_at' => '13:00', 'minutes' => 60, 'activity_ar' => 'مختبر']);
+        Assignment::factory()->for($this->application)->for($lab)->create();
+
+        $a = $this->generator()->generate($this->application, 2026, 6);
+
+        $this->assertSame(27, $a->weeks[0]->student_count);
+        $this->assertSame(27, (int) $a->student_total);
     }
 
     public function test_courses_are_listed_in_course_code_order_one_per_line(): void
