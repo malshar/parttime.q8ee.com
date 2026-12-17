@@ -138,4 +138,59 @@ class ScheduleNameMatchingTest extends TestCase
         $this->actingAs($instructor)->post(route('admin.schedule_names.link', ScheduleName::sole()), ['instructor_id' => $app->instructor_id])->assertForbidden();
         $this->assertNull(ScheduleName::sole()->instructor_id);
     }
+
+    public function test_admin_matches_a_name_to_any_account_by_hand_and_its_sections_are_assigned(): void
+    {
+        $application = $this->application('خالد يوسف المطيري');
+        $section = $this->section('م. ابو يوسف خ. مطيري');   // nothing the matcher would suggest
+        ScheduleName::record(['م. ابو يوسف خ. مطيري']);
+        $name = ScheduleName::firstOrFail();
+
+        $this->actingAs($this->admin)->get(route('admin.schedule_names.index'))->assertOk()
+            ->assertSee(__('app.schedule_names.choose_applicant'))
+            ->assertSee('خالد يوسف المطيري');
+
+        $this->actingAs($this->admin)->post(route('admin.schedule_names.link', $name), ['instructor_id' => $application->instructor_id])
+            ->assertRedirect(route('admin.schedule_names.index'));
+
+        $this->assertSame($application->instructor_id, $name->fresh()->instructor_id);
+        $this->assertSame(ScheduleName::KIND_PART_TIME, $name->fresh()->kind);
+        $this->assertTrue($application->sections()->whereKey($section->id)->exists());
+    }
+
+    public function test_confident_matches_are_linked_automatically_and_weak_ones_wait(): void
+    {
+        $this->assertTrue(NameMatcher::confident('عثمان عفان حسين الكندري', 'عثمان عفان الكندري'));
+        $this->assertTrue(NameMatcher::confident('انس عبد الغني محمد عبد الق', 'أنس عبدالغني محمد'));
+        $this->assertTrue(NameMatcher::confident('وسام زياد عبدالرحيم قسوع', 'وسام زياد قشوع'));
+        $this->assertFalse(NameMatcher::confident('محمد الفهد', 'محمد أحمد علي الفهد'));       // first and family only
+        $this->assertFalse(NameMatcher::confident('محمد سالم علي الفهد', 'محمد أحمد علي الفهد')); // father differs
+
+        $sure = $this->application('عثمان عفان الكندري');
+        $weak = $this->application('محمد أحمد علي الفهد');
+        $section = $this->section('عثمان عفان حسين الكندري');
+        $this->section('محمد الفهد');
+        $this->section('هبه كامل الصالح');
+        ScheduleName::record(['عثمان عفان حسين الكندري', 'محمد الفهد', 'هبه كامل الصالح']);
+
+        $this->actingAs($this->admin)->post(route('admin.schedule_names.auto_match'))
+            ->assertRedirect(route('admin.schedule_names.index'))->assertSessionHas('status');
+
+        $this->assertSame($sure->instructor_id, ScheduleName::where('name', 'عثمان عفان حسين الكندري')->value('instructor_id'));
+        $this->assertNull(ScheduleName::where('name', 'محمد الفهد')->value('instructor_id'));
+        $this->assertNull(ScheduleName::where('name', 'هبه كامل الصالح')->value('instructor_id'));
+        $this->assertTrue($sure->sections()->whereKey($section->id)->exists());
+        $this->assertSame(0, $weak->sections()->count());
+    }
+
+    public function test_a_name_that_fits_two_applicants_or_is_faculty_is_not_linked_automatically(): void
+    {
+        $this->application('خالد سالم محمد العنزي');
+        $this->application('خالد سالم فهد العنزي');
+        $this->application('سعد ناصر العتيبي');
+        ScheduleName::record(['خالد سالم العنزي', 'سعد ناصر حمد العتيبي']);
+        ScheduleName::where('name', 'سعد ناصر حمد العتيبي')->update(['kind' => ScheduleName::KIND_FACULTY]);
+
+        $this->assertSame([], ScheduleName::autoLink());
+    }
 }

@@ -33,7 +33,7 @@ class ScheduleNameController extends Controller
         $instructors = Instructor::query()->orderBy('full_name')->get(['id', 'full_name']);
 
         return view('admin.schedule_names.index', [
-            'names' => $names, 'counts' => $counts, 'term' => $term,
+            'names' => $names, 'counts' => $counts, 'term' => $term, 'instructors' => $instructors,
             'candidates' => $names->mapWithKeys(fn (ScheduleName $n) => [$n->id => $n->candidates($instructors)]),
         ]);
     }
@@ -49,6 +49,26 @@ class ScheduleNameController extends Controller
         }
 
         return redirect()->route('admin.schedule_names.index')->with('status', __('app.schedule_names.saved', ['name' => $scheduleName->name]));
+    }
+
+    /** Match every name that confidently fits one applicant, then assign their sections. */
+    public function autoMatch(Request $request): RedirectResponse
+    {
+        $this->authorize('import', Section::class);
+        $made = ScheduleName::autoLink();
+        foreach ($made as $link) {
+            AuditLog::record($request->user()->id, 'link_schedule_name', null, null, "auto: {$link['name']} = {$link['applicant']}");
+        }
+        $term = Term::current();
+        $assigned = $term ? $this->assignments->autoAssign($term, $request->user()) : 0;
+        $status = $made === []
+            ? __('app.schedule_names.auto_none')
+            : __('app.schedule_names.auto_done', ['n' => count($made), 'list' => implode('، ', array_map(fn ($l) => $l['name'].' = '.$l['applicant'], $made))]);
+        if ($assigned > 0) {
+            $status .= ' '.__('app.sections.auto_assigned', ['count' => $assigned]);
+        }
+
+        return redirect()->route('admin.schedule_names.index')->with('status', $status);
     }
 
     /** Confirm that a schedule name is this registered applicant; remembered for every term. */

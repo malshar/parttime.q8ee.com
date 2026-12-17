@@ -50,6 +50,30 @@ class ScheduleName extends Model
         return $out;
     }
 
+    /**
+     * Links every unlinked, non-faculty name that confidently matches exactly one applicant.
+     * A name that fits two applicants is left for the admin to decide.
+     *
+     * @return list<array{name: string, applicant: string}> the links made
+     */
+    public static function autoLink(): array
+    {
+        $instructors = Instructor::query()->get(['id', 'full_name']);
+        $made = [];
+        $names = self::query()->whereNull('instructor_id')
+            ->where(fn ($q) => $q->whereNull('kind')->orWhere('kind', '!=', self::KIND_FACULTY))->get();
+        foreach ($names as $scheduleName) {
+            $matches = $instructors->filter(fn (Instructor $i) => NameMatcher::confident($scheduleName->name, $i->full_name))->values();
+            if ($matches->count() !== 1) {
+                continue;
+            }
+            $scheduleName->update(['instructor_id' => $matches[0]->id, 'kind' => self::KIND_PART_TIME]);
+            $made[] = ['name' => $scheduleName->name, 'applicant' => $matches[0]->full_name];
+        }
+
+        return $made;
+    }
+
     public static function keyFor(?string $name): string
     {
         return ArabicNameNormaliser::normalise($name);

@@ -81,6 +81,7 @@ class SectionImporter
             }
 
             ScheduleName::record(array_map(fn (ParsedSection $p) => $p->scheduledInstructor, $timetable->sections));
+            ScheduleName::autoLink();   // spellings that confidently fit one applicant need no confirmation
 
             foreach ($plan->delete as $key) {
                 [$code, $num] = explode('|', $key, 2);

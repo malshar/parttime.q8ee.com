@@ -70,6 +70,25 @@ class NameMatcher
     }
 
     /**
+     * A match sure enough to make without asking: three names agree. Either the first, father's
+     * and family names are the same, or one name opens the other, or the family name differs by
+     * one letter. First and family name alone (alike) is only a suggestion.
+     */
+    public static function confident(?string $a, ?string $b): bool
+    {
+        $x = self::words($a);
+        $y = self::words($b);
+        if (count($x) < 3 || count($y) < 3) {
+            return false;
+        }
+        if ($x[0] === $y[0] && $x[1] === $y[1] && self::family(end($x)) === self::family(end($y))) {
+            return true;
+        }
+
+        return self::leading($x, $y) || self::misspelt($x, $y);
+    }
+
+    /**
      * The schedule cuts long names short ("انس عبد الغني محمد عبد الق"), so the last word is lost.
      * Two names also agree when the shorter one, three words or more, opens the longer one.
      *

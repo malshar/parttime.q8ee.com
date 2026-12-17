@@ -115,6 +115,7 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::get('renewals/list', [RenewalController::class, 'list'])->name('renewals.list');
     Route::delete('renewals/{approval}', [RenewalController::class, 'destroy'])->name('renewals.destroy');
     Route::get('schedule-names', [ScheduleNameController::class, 'index'])->name('schedule_names.index');
+    Route::post('schedule-names/auto-match', [ScheduleNameController::class, 'autoMatch'])->name('schedule_names.auto_match');
     Route::put('schedule-names/{scheduleName}', [ScheduleNameController::class, 'update'])->name('schedule_names.update');
     Route::post('schedule-names/{scheduleName}/link', [ScheduleNameController::class, 'link'])->name('schedule_names.link');
     Route::delete('schedule-names/{scheduleName}/link', [ScheduleNameController::class, 'unlink'])->name('schedule_names.unlink');
