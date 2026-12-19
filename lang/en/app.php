@@ -174,6 +174,7 @@ return [
         'stage_states' => ['accepted' => 'Complete and accepted', 'review' => 'Complete, awaiting your confirmation (:n)', 'incomplete' => 'Incomplete (:n)', 'pending' => 'Awaiting review (:n)'],
         'docs_all' => 'All applications', 'docs_review' => 'Complete documents awaiting my confirmation',
         'alert_to_confirm' => 'Applications with a stage complete and awaiting your confirmation: :n',
+        'dossier_file' => 'Instructor file',
         'dossier' => 'Download the complete file (PDF)',
         'dossier_hint' => 'One file with the Check List, every document and the attestation of every month. If a file cannot be joined, a ZIP is downloaded instead.',
         'instructor_record' => 'Part-timer record', 'approvals' => 'Committee approvals',

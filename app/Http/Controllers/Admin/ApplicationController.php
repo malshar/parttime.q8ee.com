@@ -187,7 +187,11 @@ class ApplicationController extends Controller
         AuditLog::record($request->user()->id, 'export_dossier', $application, details: $file['merged'] ? 'pdf' : 'zip');
         $ext = $file['merged'] ? 'pdf' : 'zip';
 
-        return response()->download($file['path'], "dossier-{$application->id}.{$ext}", [
+        // The instructor's name, without characters a file name cannot hold.
+        $name = trim(preg_replace('#[\\\\/:*?"<>|%\x00-\x1F]+#u', ' ', (string) $application->instructor->full_name));
+        $name = $name === '' ? (string) $application->id : $name;
+
+        return response()->download($file['path'], "{$name} - ".__('app.review.dossier_file', [], 'ar').".{$ext}", [
             'Content-Type' => $file['merged'] ? 'application/pdf' : 'application/zip',
         ])->deleteFileAfterSend(true);
     }

@@ -10,6 +10,10 @@ use App\Services\Attestations\PdfConverter;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use PhpOffice\PhpWord\IOFactory;
+use PhpOffice\PhpWord\PhpWord;
+use PhpOffice\PhpWord\Shared\Converter;
+use PhpOffice\PhpWord\SimpleType\Jc;
 
 /**
  * An instructor's complete file for one term as a single PDF: the Check List, every document on
@@ -40,11 +44,23 @@ class Dossier
         try {
             $files = $this->collect($application, $by, $work);
 
-            $converted = $this->converter->convertMany(array_values(array_filter($files, fn ($f) => ! $this->isPdf($f))));
+            // LibreOffice on the server converts Word files only, so an image is first placed on
+            // a page of a Word file of the same base name; the image itself is kept until its PDF exists.
+            $inputs = [];
             foreach ($files as $i => $file) {
-                if (($converted[$file] ?? null) !== null) {
-                    @unlink($file);
-                    $files[$i] = $converted[$file];
+                if ($this->isPdf($file)) {
+                    continue;
+                }
+                $inputs[$i] = $this->isImage($file) ? $this->imagePage($file) : $file;
+            }
+            $converted = $this->converter->convertMany(array_values(array_filter($inputs)));
+            foreach ($inputs as $i => $input) {
+                if ($input !== null && $input !== $files[$i]) {
+                    @unlink($input);
+                }
+                if ($input !== null && ($converted[$input] ?? null) !== null) {
+                    @unlink($files[$i]);
+                    $files[$i] = $converted[$input];
                 }
             }
 
@@ -107,6 +123,36 @@ class Dossier
         }
 
         return $files;
+    }
+
+    private function isImage(string $path): bool
+    {
+        return in_array(strtolower(pathinfo($path, PATHINFO_EXTENSION)), ['jpg', 'jpeg', 'png'], true);
+    }
+
+    /** A one-page A4 Word file holding the image scaled to fit, next to it; null when the image cannot be read. */
+    private function imagePage(string $image): ?string
+    {
+        try {
+            $size = @getimagesize($image);
+            if ($size === false || $size[0] < 1 || $size[1] < 1) {
+                return null;
+            }
+            // A4 is 595 x 842 points; 1 cm margins leave 538 x 785, less a little so the page never spills.
+            $scale = min(538 / $size[0], 760 / $size[1]);
+            $word = new PhpWord;
+            $margin = Converter::cmToTwip(1);
+            $section = $word->addSection(['marginTop' => $margin, 'marginBottom' => $margin, 'marginLeft' => $margin, 'marginRight' => $margin]);
+            $section->addImage($image, ['width' => round($size[0] * $scale), 'height' => round($size[1] * $scale), 'alignment' => Jc::CENTER]);
+            $docx = preg_replace('/\.[^.\/]+$/', '', $image).'.docx';
+            IOFactory::createWriter($word, 'Word2007')->save($docx);
+
+            return $docx;
+        } catch (\Throwable $e) {
+            report($e);
+
+            return null;
+        }
     }
 
     private function isPdf(string $path): bool

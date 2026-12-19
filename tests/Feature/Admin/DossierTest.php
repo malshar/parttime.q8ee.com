@@ -35,7 +35,7 @@ class DossierTest extends TestCase
         $this->application = Application::factory()->approved()->for(Term::factory()->open())->for($instructor)->create();
         foreach ([['civil_id', 'id.pdf', 'accepted', 1], ['cv', 'cv.jpg', 'pending', 1], ['cv', 'cv2.docx', 'pending', 2], ['degree_bachelor', 'deg.pdf', 'rejected', 1]] as [$code, $name, $status, $part]) {
             $path = "applications/{$this->application->id}/".$name;
-            Storage::disk('local')->put($path, 'content '.$name);
+            Storage::disk('local')->put($path, str_ends_with($name, '.jpg') ? base64_decode('/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAAA//EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AN//Z') : 'content '.$name);
             Document::factory()->for($this->application)->forItem($code)->create(['path' => $path, 'original_name' => $name, 'part' => $part,
                 'status' => $status, 'reviewed_at' => $status === 'pending' ? null : now()]);
         }
@@ -50,7 +50,8 @@ class DossierTest extends TestCase
     {
         $r = $this->actingAs($this->admin)->get(route('admin.applications.dossier', $this->application));
 
-        $r->assertOk()->assertDownload("dossier-{$this->application->id}.pdf");
+        $r->assertOk();
+        $this->assertStringContainsString("filename*=utf-8''".rawurlencode("{$this->application->instructor->full_name} - ملف المنتدب.pdf"), $r->headers->get('Content-Disposition'));
         $merged = file_get_contents($r->baseResponse->getFile()->getPathname());
         $this->assertStringStartsWith('%PDF', $merged);
         $names = array_values(array_filter(array_slice(explode("\n", $merged), 1)));
@@ -69,7 +70,8 @@ class DossierTest extends TestCase
 
         $r = $this->actingAs($this->admin)->get(route('admin.applications.dossier', $this->application));
 
-        $r->assertOk()->assertDownload("dossier-{$this->application->id}.zip");
+        $r->assertOk();
+        $this->assertStringContainsString("filename*=utf-8''".rawurlencode("{$this->application->instructor->full_name} - ملف المنتدب.zip"), $r->headers->get('Content-Disposition'));
         $zip = new \ZipArchive;
         $this->assertTrue($zip->open($r->baseResponse->getFile()->getPathname()) === true);
         $names = [];
@@ -87,7 +89,8 @@ class DossierTest extends TestCase
 
         $r = $this->actingAs($this->admin)->get(route('admin.applications.dossier', $this->application));
 
-        $r->assertOk()->assertDownload("dossier-{$this->application->id}.zip");
+        $r->assertOk();
+        $this->assertStringContainsString("filename*=utf-8''".rawurlencode("{$this->application->instructor->full_name} - ملف المنتدب.zip"), $r->headers->get('Content-Disposition'));
         $zip = new \ZipArchive;
         $zip->open($r->baseResponse->getFile()->getPathname());
         $this->assertNotFalse($zip->locateName('03-cv-1.jpg'));
