@@ -6,12 +6,14 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\CommitteeDecisionRequest;
 use App\Http\Requests\DecideExemptionRequest;
 use App\Models\Application;
+use App\Models\Attestation;
 use App\Models\AuditLog;
 use App\Models\ChecklistExemption;
 use App\Models\ChecklistItem;
 use App\Models\Term;
 use App\Services\ApplicationWorkflow;
 use App\Services\ChecklistDocument;
+use App\Services\Dossier;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -25,12 +27,24 @@ class ApplicationController extends Controller
     {
         $this->authorize('viewAny', Application::class);
         $term = $request->filled('term') ? Term::findOrFail($request->term) : Term::current();
-        $apps = Application::with(['instructor', 'term'])
+        $query = Application::with(['instructor', 'term'])
             ->when($term, fn ($q) => $q->where('term_id', $term->id))
             ->when($request->filled('status'), fn ($q) => $q->where('status', $request->status))
-            ->orderByDesc('submitted_at')->paginate(50)->withQueryString();
+            ->orderByDesc('submitted_at');
 
-        return view('admin.applications.index', ['applications' => $apps, 'term' => $term, 'terms' => Term::orderByDesc('teaching_starts_on')->get()]);
+        // "Awaiting my confirmation" is derived from the checklist, so it is filtered after loading.
+        $awaiting = $request->query('docs') === 'review';
+        $apps = $awaiting ? $query->get() : $query->paginate(50)->withQueryString();
+        $stages = [];
+        foreach ($apps as $application) {
+            $stages[$application->id] = $this->workflow->stageSummary($application);
+        }
+        if ($awaiting) {
+            $apps = $apps->filter(fn ($a) => in_array('review', array_column($stages[$a->id], 'state'), true))->values();
+        }
+
+        return view('admin.applications.index', ['applications' => $apps, 'stages' => $stages, 'awaiting' => $awaiting,
+            'term' => $term, 'terms' => Term::orderByDesc('teaching_starts_on')->get()]);
     }
 
     public function show(Request $request, Application $application): View
@@ -160,6 +174,22 @@ class ApplicationController extends Controller
         }
 
         return back()->with('status', __('app.exemptions.decided'));
+    }
+
+    /** The instructor's whole file for the term as one PDF (a ZIP when the files cannot be joined). */
+    public function dossier(Request $request, Application $application, Dossier $dossier): BinaryFileResponse
+    {
+        $this->authorize('review', $application);
+        $this->authorize('exportAny', Attestation::class);
+        set_time_limit(300);
+
+        $file = $dossier->build($application, $request->user());
+        AuditLog::record($request->user()->id, 'export_dossier', $application, details: $file['merged'] ? 'pdf' : 'zip');
+        $ext = $file['merged'] ? 'pdf' : 'zip';
+
+        return response()->download($file['path'], "dossier-{$application->id}.{$ext}", [
+            'Content-Type' => $file['merged'] ? 'application/pdf' : 'application/zip',
+        ])->deleteFileAfterSend(true);
     }
 
     public function checklist(Request $request, Application $application, ChecklistDocument $doc): BinaryFileResponse

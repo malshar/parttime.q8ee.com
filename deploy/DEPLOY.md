@@ -384,3 +384,31 @@ such a term would show a missing label):
 ```sql
 select count(*) from terms where status='archived';   -- must be 0
 ```
+
+## Complete instructor file (single PDF) and backup status
+
+1. **Ghostscript.** The "complete file" download on an application page joins
+   the Check List, every document and all (خ-3) months into one PDF with
+   Ghostscript. Once, on the server:
+
+   ```bash
+   apt install ghostscript
+   ```
+
+   and in `.env` (PHP-FPM runs with `clear_env`), then re-run `./deploy/deploy.sh`:
+
+   ```
+   GS_PATH=/usr/bin/gs
+   ```
+
+   Without it the download still works and returns the same files as a ZIP.
+
+2. **Backup status.** `deploy/parttime-q8ee-backup.sh` now checks each step
+   (a failed or empty dump stops the run) and writes
+   `storage/app/private/backup-status.json`; the admin dashboard shows the
+   time of the last backup and warns when it is older than 36 hours or failed.
+   Re-run `./deploy/install-backup.sh` once to install the new script.
+
+3. **Off-site copy (not done).** The backups live on the same server as the
+   site. A disk failure or loss of the server loses both. Copy
+   `/srv/backups/parttime.q8ee.com` to a second location nightly.

@@ -33,6 +33,11 @@ class DashboardController extends Controller
 
         $alerts = collect();
         if ($term) {
+            $toConfirm = (clone $base)->get()
+                ->filter(fn ($a) => in_array('review', array_column($this->workflow->stageSummary($a), 'state'), true))->count();
+            if ($toConfirm > 0) {
+                $alerts->push(['text' => __('app.review.alert_to_confirm', ['n' => $toConfirm]), 'url' => route('admin.applications.index', ['term' => $term->id, 'docs' => 'review'])]);
+            }
             foreach ($term->applications()->where('status', Application::STATUS_APPROVED)->doesntHave('assignments')->with('instructor')->get() as $a) {
                 $alerts->push(['text' => __('app.review.alert_unassigned', ['name' => $a->instructor->full_name]), 'url' => route('admin.assignments.index', ['term' => $term->id])]);
             }
@@ -72,6 +77,29 @@ class DashboardController extends Controller
         $counts = Application::whereHas('term', fn ($q) => $q->open())
             ->selectRaw('status, count(*) as n')->groupBy('status')->pluck('n', 'status');
 
-        return view('admin.dashboard', compact('department', 'committee', 'awaitingDocuments', 'alerts', 'counts', 'term'));
+        $backup = $this->backupStatus();
+
+        return view('admin.dashboard', compact('department', 'committee', 'awaitingDocuments', 'alerts', 'counts', 'term', 'backup'));
+    }
+
+    /**
+     * The last nightly backup as recorded by deploy/parttime-q8ee-backup.sh.
+     *
+     * @return array{at: ?Carbon, healthy: bool}
+     */
+    private function backupStatus(): array
+    {
+        $file = (string) config('services.backup.status_file');
+        $data = is_file($file) ? json_decode((string) file_get_contents($file), true) : null;
+        if (! is_array($data) || empty($data['at'])) {
+            return ['at' => null, 'healthy' => false];
+        }
+        try {
+            $at = Carbon::parse($data['at']);
+        } catch (\Throwable) {
+            return ['at' => null, 'healthy' => false];
+        }
+
+        return ['at' => $at, 'healthy' => ($data['ok'] ?? false) === true && $at->gt(now()->subHours(36))];
     }
 }

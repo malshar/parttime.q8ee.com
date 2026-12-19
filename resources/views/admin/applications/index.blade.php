@@ -21,6 +21,12 @@
         </select>
     </div>
     <div class="col-auto">
+        <select name="docs" class="form-select form-select-sm" onchange="this.form.submit()">
+            <option value="">{{ __('app.review.docs_all') }}</option>
+            <option value="review" @selected($awaiting)>{{ __('app.review.docs_review') }}</option>
+        </select>
+    </div>
+    <div class="col-auto">
         <button type="submit" class="btn btn-sm btn-outline-secondary">{{ __('app.review.filter') }}</button>
     </div>
 </form>
@@ -32,6 +38,8 @@
             <th>{{ __('app.review.applicant') }}</th>
             <th>{{ __('app.review.term') }}</th>
             <th>{{ __('app.applications.title') }}</th>
+            <th>{{ __('app.review.stage_one') }}</th>
+            <th>{{ __('app.review.stage_two') }}</th>
             <th>{{ __('app.review.submitted_at') }}</th>
             <th>{{ __('app.common.actions') }}</th>
         </tr>
@@ -42,6 +50,23 @@
                 <td>{{ $application->instructor->full_name }}</td>
                 <td>{{ $application->term->label() }}</td>
                 <td><span class="badge bg-secondary">{{ __('app.applications.statuses.'.$application->status) }}</span></td>
+                @foreach ([1, 2] as $stage)
+                    @php($s = $stages[$application->id][$stage])
+                    <td>
+                        @if ($s['state'] === 'accepted')
+                            <span class="badge bg-success">{{ __('app.review.stage_states.accepted') }}</span>
+                        @elseif ($s['state'] === 'review')
+                            <span class="badge bg-warning text-dark">{{ __('app.review.stage_states.review', ['n' => $s['pending']]) }}</span>
+                        @elseif ($s['state'] === 'incomplete')
+                            <span class="badge bg-light text-dark border">{{ __('app.review.stage_states.incomplete', ['n' => $s['missing']]) }}</span>
+                            @if ($s['pending'] > 0)
+                                <span class="badge bg-warning text-dark">{{ __('app.review.stage_states.pending', ['n' => $s['pending']]) }}</span>
+                            @endif
+                        @else
+                            <span class="text-muted">—</span>
+                        @endif
+                    </td>
+                @endforeach
                 <td>{{ format_date($application->submitted_at) }}</td>
                 <td><a href="{{ route('admin.applications.show', $application) }}" class="btn btn-sm btn-eet">{{ __('app.review.open') }}</a></td>
             </tr>
@@ -50,6 +75,11 @@
     </table>
 </div>
 
-{{ $applications->links() }}
+@if ($applications->isEmpty())
+    <p class="text-muted">{{ __('app.review.no_applications') }}</p>
+@endif
+@if ($applications instanceof \Illuminate\Contracts\Pagination\Paginator)
+    {{ $applications->links() }}
+@endif
 
 @endsection

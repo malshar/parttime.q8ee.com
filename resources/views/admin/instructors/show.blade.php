@@ -71,7 +71,10 @@
                         <span class="badge bg-info text-dark">{{ __('app.applications.kinds.'.$application->kind) }}</span>
                         <span class="badge bg-secondary">{{ __('app.applications.statuses.'.$application->status) }}</span>
                     </td>
-                    <td><a href="{{ route('admin.applications.show', $application) }}" class="btn btn-sm btn-outline-secondary">{{ __('app.review.view') }}</a></td>
+                    <td>
+                        <a href="{{ route('admin.applications.show', $application) }}" class="btn btn-sm btn-outline-secondary">{{ __('app.review.view') }}</a>
+                        <a href="{{ route('admin.applications.dossier', $application) }}" class="btn btn-sm btn-eet">{{ __('app.review.dossier') }}</a>
+                    </td>
                 </tr>
             @endforeach
             </tbody>

@@ -293,6 +293,8 @@
 @if (Route::has('admin.applications.checklist'))
     <a href="{{ route('admin.applications.checklist', $application) }}" class="btn btn-outline-secondary" target="_blank">{{ __('app.review.print_checklist') }}</a>
 @endif
+<a href="{{ route('admin.applications.dossier', $application) }}" class="btn btn-eet">{{ __('app.review.dossier') }}</a>
+<div class="form-text">{{ __('app.review.dossier_hint') }}</div>
 
 <div class="modal fade" id="docModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-xl">

@@ -30,6 +30,41 @@ class PdfConverter
         return (new ExecutableFinder)->find($this->binary) !== null;
     }
 
+    /**
+     * Converts several files (Word documents or images) of one directory in a single LibreOffice
+     * run. Nothing is thrown for a file that fails: the caller checks which PDFs exist.
+     *
+     * @param  list<string>  $paths  files of the same directory, with distinct base names
+     * @return array<string, ?string> input path => path of its PDF, or null when it was not produced
+     */
+    public function convertMany(array $paths): array
+    {
+        $out = array_fill_keys($paths, null);
+        if ($paths === [] || ! $this->available()) {
+            return $out;
+        }
+        $dir = dirname($paths[0]);
+        $profile = $dir.'/lo-profile-'.Str::random(12);
+        File::ensureDirectoryExists($profile);
+        try {
+            $process = new Process([$this->binary, '--headless', '--norestore', '-env:UserInstallation=file://'.$profile,
+                '--convert-to', 'pdf', '--outdir', $dir, ...$paths]);
+            $process->setWorkingDirectory($dir);
+            $process->setTimeout(240);
+            $process->run();
+        } catch (\Throwable $e) {
+            report($e);
+        } finally {
+            File::deleteDirectory($profile);
+        }
+        foreach ($paths as $path) {
+            $pdf = preg_replace('/\.[^.\/]+$/', '', $path).'.pdf';
+            $out[$path] = is_file($pdf) && filesize($pdf) > 0 ? $pdf : null;
+        }
+
+        return $out;
+    }
+
     /** @return string path of the PDF, next to the input file */
     public function convert(string $docxPath): string
     {

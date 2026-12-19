@@ -285,6 +285,55 @@ class ApplicationWorkflow
         return false;
     }
 
+    /**
+     * Where each stage's required documents stand, for the applications list:
+     * `accepted` (every item satisfied), `review` (everything provided, some awaiting the
+     * department's decision), `incomplete` (something not provided or rejected), `not_due`
+     * (stage 2 before approval) or `none` (the stage has no items). Stage 2 also counts the salary.
+     *
+     * @return array<int, array{state: string, total: int, accepted: int, pending: int, missing: int}>
+     */
+    public function stageSummary(Application $application): array
+    {
+        $out = [];
+        $rows = $this->checklist($application);
+        foreach ([ChecklistItem::STAGE_COMMITTEE, ChecklistItem::STAGE_AFTER_APPROVAL] as $stage) {
+            $accepted = $pending = $missing = 0;
+            foreach ($rows as $row) {
+                if ($row['stage'] !== $stage || $row['optional']) {
+                    continue;
+                }
+                if (in_array($row['state'], self::SATISFIED_STATES, true)) {
+                    $accepted++;
+                } elseif (in_array($row['state'], [Document::STATUS_PENDING, self::STATE_EXEMPTION_REQUESTED], true)) {
+                    $pending++;
+                } else {
+                    $missing++;
+                }
+            }
+            $total = $accepted + $pending + $missing;
+            if ($stage === ChecklistItem::STAGE_AFTER_APPROVAL) {
+                if ($application->status !== Application::STATUS_APPROVED) {
+                    $out[$stage] = ['state' => 'not_due', 'total' => $total, 'accepted' => 0, 'pending' => 0, 'missing' => 0];
+
+                    continue;
+                }
+                $i = $application->instructor;
+                $total++;
+                $i->basic_salary === null || $i->total_salary === null ? $missing++ : $accepted++;
+            }
+            $state = match (true) {
+                $total === 0 => 'none',
+                $missing > 0 => 'incomplete',
+                $pending > 0 => 'review',
+                default => 'accepted',
+            };
+            $out[$stage] = compact('state', 'total', 'accepted', 'pending', 'missing');
+        }
+
+        return $out;
+    }
+
     /** Spec 5b §5: approved, every stage-2 item satisfied, both salary fields present. */
     public function stageTwoComplete(Application $application): bool
     {

@@ -71,4 +71,14 @@
     </ul>
 @endif
 
+<p class="small mt-4 {{ $backup['healthy'] ? 'text-muted' : 'text-danger fw-bold' }}">
+    @if ($backup['at'] === null)
+        {{ __('app.backup.none') }}
+    @elseif ($backup['healthy'])
+        {{ __('app.backup.last', ['at' => $backup['at']->format('Y-m-d H:i')]) }}
+    @else
+        {{ __('app.backup.stale', ['at' => $backup['at']->format('Y-m-d H:i')]) }}
+    @endif
+</p>
+
 @endsection

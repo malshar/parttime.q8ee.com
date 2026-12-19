@@ -170,6 +170,12 @@ return [
         'applicant_reason' => "Applicant's reason",
     ],
     'review' => [
+        'stage_one' => 'Stage one', 'stage_two' => 'Stage two',
+        'stage_states' => ['accepted' => 'Complete and accepted', 'review' => 'Complete, awaiting your confirmation (:n)', 'incomplete' => 'Incomplete (:n)', 'pending' => 'Awaiting review (:n)'],
+        'docs_all' => 'All applications', 'docs_review' => 'Complete documents awaiting my confirmation',
+        'alert_to_confirm' => 'Applications with a stage complete and awaiting your confirmation: :n',
+        'dossier' => 'Download the complete file (PDF)',
+        'dossier_hint' => 'One file with the Check List, every document and the attestation of every month. If a file cannot be joined, a ZIP is downloaded instead.',
         'instructor_record' => 'Part-timer record', 'approvals' => 'Committee approvals',
         'attention' => 'Needs attention', 'applications' => 'Applications', 'no_attention' => 'No applications are awaiting review.',
         'no_applications' => 'There are no applications.',
@@ -448,6 +454,11 @@ return [
         'not_a_candidate' => 'One of the selected part-timers is not a renewal candidate.',
         'already_recorded' => 'A decision for one of the part-timers has already been recorded for this year.',
         'cannot_delete' => 'This record cannot be deleted: it is not a renewal, or the part-timer has submitted their application.',
+    ],
+    'backup' => [
+        'last' => 'Last backup of the database and documents: :at',
+        'stale' => 'Warning: the last successful backup was at :at. Please check the server.',
+        'none' => 'Warning: no backup has been recorded on the server.',
     ],
     'bundle' => [
         'title' => 'Academic documents summary', 'download' => 'Academic documents bundle',

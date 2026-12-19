@@ -44,4 +44,14 @@ return [
         'path' => env('SOFFICE_PATH', 'soffice'),
     ],
 
+    // Ghostscript joins the PDFs of an instructor's file into one (apt install ghostscript).
+    'ghostscript' => [
+        'path' => env('GS_PATH', 'gs'),
+    ],
+
+    // Written by deploy/parttime-q8ee-backup.sh after each nightly backup; read by the dashboard.
+    'backup' => [
+        'status_file' => env('BACKUP_STATUS_FILE', storage_path('app/private/backup-status.json')),
+    ],
+
 ];
